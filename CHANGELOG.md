@@ -7,6 +7,13 @@ the `hardcharger` Python package does. (2.1.1 below predates that rule: it fixed
 
 ## [Unreleased]
 
+## [2.14.1.post1] - 2026-12-01
+
+### Fixed
+
+- Versions: the Drivers section named Hardcharger 2.14.0 as the release its clients go with; it
+  now reads the server version from the generated reference (2.14.1), like the rest of the page.
+
 ## [2.14.1] - 2026-12-01
 
 ### Changed

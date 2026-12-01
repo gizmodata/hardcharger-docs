@@ -45,6 +45,10 @@ def main() -> int:
             bad.append("index.html: missing server version badge")
         if badge and badge.group(1).strip() != SERVER_VERSION:
             bad.append(f"{page.relative_to(out)}: header version differs from server {SERVER_VERSION}")
+        if page == out / "reference" / "versions" / "index.html":
+            named = re.findall(r"(?:describe <strong>version|go with Hardcharger) ([0-9][0-9A-Za-z.+-]*?)(?:</strong>| \()", text)
+            if len(named) != 2 or set(named) != {SERVER_VERSION}:
+                bad.append(f"{page.relative_to(out)}: versions page names {named}, not server {SERVER_VERSION} twice")
         for pattern in FORBIDDEN:
             for m in pattern.finditer(text):
                 snippet = text[max(0, m.start() - 60):m.end() + 60].replace("\n", " ")

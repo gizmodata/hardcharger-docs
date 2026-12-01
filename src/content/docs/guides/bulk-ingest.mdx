@@ -176,6 +176,14 @@ A type DuckDB can't store without losing values (half floats, for one) is refuse
 `415 unsupported_arrow_type`, naming the column. Nothing silently falls back to text. A column
 with no values at all (Arrow's `null` type) becomes `VARCHAR`.
 
+## The server's own catalogs
+
+From **2.14.1**, an ingest into the server's own instrumentation or log catalog is refused, for
+every session, with the same error SQL gives for writing there (`Cannot modify the
+instrumentation catalog '...': it is read-only`). That holds whether the catalog is named
+explicitly (in any case), is the session's current catalog, or is a schema name alone that
+DuckDB would read as a catalog. Ordinary catalogs take ingests as before.
+
 ## Partitioned uploads
 
 A large upload can go to the server as several parts at once, each over its own connection

@@ -39,6 +39,22 @@ say what, under **Changed**. Patch versions only fix things.
 
 </Steps>
 
+## Upgrading to 2.14.1
+
+2.14.1 changes no store format: 2.14.0 and 2.14.1 replicas can run side by side, and rolling back
+to 2.14.0 needs nothing. What an existing deployment may notice:
+
+- **Prepared DuckLake statements follow `USE` within their catalog.** An administrator's prepared
+  write to a DuckLake catalog resolves unqualified names at each run: after `USE lake.s2`,
+  `INSERT INTO t ...` writes `lake.s2.t` (2.14.0 kept the table it was prepared for), as other
+  users' prepared statements already did. One whose names would now resolve in another catalog is
+  refused with "Prepare the statement again"
+  ([DuckLake in production](/guides/ducklake-and-s3/#in-production)).
+- **Bulk ingest into the instrumentation and log catalogs is refused**, as SQL writes there
+  already were ([bulk ingest](/guides/bulk-ingest/#the-servers-own-catalogs)).
+- **Known issue:** an `INSERT ... PIVOT` without an `IN` list reports no affected-row count. The
+  rows are written; `INSERT ... PIVOT ... IN (...)` reports the count.
+
 ## Upgrading to 2.14
 
 ### The stores are upgraded in place, and 2.13 can't go back

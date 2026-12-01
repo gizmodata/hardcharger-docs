@@ -7,6 +7,19 @@ the `hardcharger` Python package does. (2.1.1 below predates that rule: it fixed
 
 ## [Unreleased]
 
+## [2.14.1] - 2026-12-01
+
+### Changed
+
+- Reference regenerated from the 2.14.1 release (release notes, version).
+- DuckLake: **prepared statements** are bound and planned again in the transaction that runs
+  them, follow `USE` within their catalog, and are refused with "Prepare the statement again"
+  when their names would resolve in another catalog.
+- Bulk ingest: **the server's own catalogs** (instrumentation and logs) refuse ingests, as they
+  refuse SQL writes.
+- Upgrading: **Upgrading to 2.14.1**, including the known issue that `INSERT ... PIVOT` without an
+  `IN` list reports no affected-row count.
+
 ## [2.14.0.post1] - 2026-11-22
 
 ### Changed

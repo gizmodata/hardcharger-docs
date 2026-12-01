@@ -125,6 +125,13 @@ docker compose down
   `CHECKPOINT lake` needs `CHECKPOINT` plus `MAINTAIN ON CATALOG`. See the tested
   [DuckLake grants](/guides/access-control/#ducklake-functions). Legacy `catalog_access` tokens
   use read rules for inspection and write rules for maintenance; roles and grants are recommended.
+- **Prepared statements.** From **2.14.1**, a prepared statement that touches a DuckLake catalog
+  is bound and planned again in the transaction that runs it (unless it was prepared in that same
+  open transaction), so another session's schema change or `ducklake_expire_snapshots()` between
+  prepare and run can't affect it. Unqualified names in such a statement follow
+  `USE <catalog>.<schema>` within that catalog at each run. If they would now resolve to another
+  catalog, the run is refused with "Prepare the statement again"; prepare it again after the
+  `USE`.
 - **Make it the default.** End the init SQL with `USE lake;` to make it every session's
   starting catalog, or set the session option `catalog` from the client.
 - **Many files.** A query over a DuckLake table holds many of its data files open at once, so a

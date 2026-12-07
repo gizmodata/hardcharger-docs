@@ -1,0 +1,239 @@
+---
+title: "Apache Ranger"
+description: "Let Apache Ranger decide who reads and changes data on Hardcharger: access policies, row filters and column masks managed in Ranger Admin, enforced in the server, and audited to Ranger's audit store."
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Hardcharger can take its data-access rules from [Apache Ranger](https://ranger.apache.org/)
+instead of its own grants. Policies written in Ranger Admin then decide object and column
+privileges, row filters and column masks. Each decision Ranger made can be sent to Ranger's
+audit store, where Ranger Admin's **Audit** tab shows it.
+
+Ranger is opt-in. A server without `rbac_ranger_url` keeps using
+[its own grants](/guides/access-control/), and nothing on this page applies to it.
+
+## What Ranger decides, and what stays in Hardcharger
+
+| Ranger decides | Hardcharger's store keeps |
+| --- | --- |
+| Object privileges: `SELECT`, `INSERT`, `UPDATE`, `DELETE`, `CREATE …`, `DROP …`, `ALTER …`, `USAGE`, `MAINTAIN`, `EXECUTE` | Users, passwords, sign-in tokens, SSO identities and group mappings |
+| Column access | Tenants and catalog visibility |
+| Row filters | System and storage privileges |
+| Column masks | `SYSTEM ADMIN`, and the server's administrator |
+| | Scoped tokens and `catalog_access` rules |
+
+Hardcharger's own limits still apply first, and they can only narrow access. These are
+tenants, `catalog_access` rules, scoped tokens and the guards. The administrator and a
+session acting as `SYSTEM ADMIN` are not held to Ranger.
+
+With Ranger on, these statements are refused with "access, row filter and masking policies on
+this server are managed in Apache Ranger":
+
+- `GRANT` and `REVOKE` of object privileges
+- `CREATE` and `DROP ROW POLICY`
+- `CREATE` and `DROP MASKING POLICY`, and `ALTER TABLE … MODIFY COLUMN … SET` or `UNSET MASKING POLICY`
+
+`CREATE USER`, `CREATE ROLE`, system privileges and `GRANT SYSTEM ADMIN` work as before.
+`GRANT EXECUTE ON TABLE FUNCTION … WITH PATH ARGUMENTS` is still accepted, because it declares
+which arguments of a table function are file paths. Ranger still decides who may run the
+function.
+
+Ownership rules that aren't about data access stay as they are:
+
+- creating a trigger needs ownership of its table
+- a trigger's owner can drop it
+- `ALTER … OWNER` keeps its limits
+
+Ownership grants no data access by itself in Ranger mode. Owners get access only through
+`{OWNER}` policies.
+
+## Register the service type
+
+Ranger Admin needs to know the `hardcharger` service type before policies can be written for
+it. The type defines Hardcharger's resources, access types, row filters and mask types. Then
+it needs a service of that type for the server to download policies from. The Hardcharger
+repository ships both the definition and a script that registers it. The script uses only
+Python's standard library:
+
+```sh
+RANGER_ADMIN_PASSWORD='…' server/scripts/ranger-register-servicedef.py \
+    --ranger-url https://ranger.example.com:6182 --username admin \
+    --service-name hardcharger_prod --download-user hardcharger
+```
+
+`--download-user` names the Ranger user the server signs in as to download policies. Ranger
+Admin gives that user download rights on the service. Run the script again after you upgrade
+Hardcharger: it updates the service definition in place and leaves the service as it is.
+`--dry-run` prints the changes without making them.
+
+## Turn it on
+
+The settings below go in the server's configuration file. Each option can also be set as an
+environment variable or a flag (see
+[Configuration](/reference/configuration/#apache-ranger)). Give passwords through the
+environment rather than the file:
+
+```yaml
+rbac_store_uri: postgresql://hardcharger@db.example.com/rbac   # required: users stay here
+rbac_ranger_url: https://ranger.example.com:6182
+rbac_ranger_service_name: hardcharger_prod
+rbac_ranger_username: hardcharger            # HARDCHARGER_RBAC_RANGER_PASSWORD holds its password
+rbac_ranger_cache_dir: /var/lib/hardcharger/ranger
+rbac_ranger_poll_interval_ms: 30000
+```
+
+`rbac_ranger_url` and `rbac_ranger_service_name` turn Ranger on, and the server refuses to
+start with only one of them. For mutual TLS to Ranger Admin, set `rbac_ranger_client_cert`
+and `rbac_ranger_client_key`, and register the certificate's CN with `--common-name`. Set
+`rbac_ranger_ca_file` when Admin's certificate isn't signed by a CA the system trusts.
+
+The server asks Ranger Admin for changed policies, roles and user groups every
+`rbac_ranger_poll_interval_ms`, so a policy change takes effect within one interval. It shows
+up in Ranger Admin under **Audit › Plugin Status** as `hardcharger@<host>-<service>`.
+
+## Write policies
+
+### Resources
+
+| Resource | Parent | Value |
+| --- | --- | --- |
+| `catalog` | | an attached database, e.g. `lake` |
+| `schema` | `catalog` | a schema; nested schemas are written dotted, `sales.emea` |
+| `table` | `schema` | a table or view |
+| `column` | `table` | a column |
+| `sequence` | `schema` | a sequence |
+| `table_function` | | a table function, by name |
+
+Values accept Ranger's `*` and `?` wildcards and **exclude**. Write table policies with a
+`column` of `*`, as Ranger's Hive policies are written. A policy that stops at `table`
+doesn't cover reading individual columns.
+
+### Access types
+
+`select`, `insert`, `update`, `delete`, `create_table`, `create_view`, `create_schema`,
+`drop_table`, `drop_view`, `drop_schema`, `alter_table`, `alter_view`, `create_macro`,
+`drop_macro`, `create_type`, `drop_type`, `create_trigger`, `drop_trigger`, `usage`,
+`create_sequence`, `drop_sequence`, `maintain` and `execute`. `all` implies every one of
+them except `execute`.
+
+### Who a policy item applies to
+
+- **Users**: the Hardcharger user name.
+- **Groups**: the groups in the user's sign-in token or SSO identity, plus the groups Ranger's
+  user store (Ranger's user sync) lists for that user. `public` means everyone.
+- **Roles**: Ranger roles, from Ranger Admin. With
+  `rbac_ranger_native_roles_as_ranger_roles: true`, a user's Hardcharger roles count as
+  Ranger roles of the same name too. That helps while you move from native grants.
+- `{USER}` means whoever asks. `{OWNER}` means the object's owner. Hardcharger's own owner
+  rights don't apply in Ranger mode, so owners get access only through `{OWNER}` policies.
+
+### How a decision is made
+
+Hardcharger follows Ranger's policy engine:
+
+1. Policies with **override** priority are considered before normal ones.
+2. Within a priority, a deny item (minus its deny exceptions) beats an allow item (minus its
+   allow exceptions).
+3. When no policy decides, access is denied.
+
+Validity schedules are honored. A policy condition Hardcharger can't evaluate never satisfies
+an allow item and always satisfies a deny item, and a warning is logged.
+
+## Row filters and masks
+
+Row-filter policies (on `table`) and masking policies (on `column`) work as they do in Ranger:
+for each table, or each column, the first item in policy order that covers the user decides.
+`SHOW ROW POLICIES` and `SHOW MASKING POLICIES` list the Ranger policies in force.
+
+A filter expression is SQL for the table's columns, e.g. `region = 'EMEA'`. It may use
+Hardcharger's [policy functions](/guides/row-policies-and-masking/), such as
+`session_attribute('region')`.
+
+The mask types and what they apply:
+
+| Mask type | Applies |
+| --- | --- |
+| `MASK` | letters become `X`/`x`, digits become `n` |
+| `MASK_SHOW_LAST_4` | all but the last four characters become `x` |
+| `MASK_SHOW_FIRST_4` | all but the first four characters become `x` |
+| `MASK_HASH` | `sha256(column)` |
+| `MASK_NULL` | `NULL` |
+| `MASK_DATE_SHOW_YEAR` | `date_trunc('year', column)` |
+| `MASK_NONE` | the value, unmasked |
+| `CUSTOM` | your expression; `{col}` stands for the column |
+
+These come from the service definition Ranger Admin serves with the policies, so a
+definition updated there is what gets applied.
+
+Every filter and mask expression is checked when the policies arrive. A policy that can't be
+enforced, because of a bad expression or an unknown mask type, blocks access to everything it
+names. It is never skipped. Such a policy shows in `SHOW … POLICIES` as
+"cannot be enforced", and in the log. `EXEMPT ROW POLICIES` and `EXEMPT MASKING POLICIES`
+grant nothing in Ranger mode. Express exceptions as Ranger policy items instead.
+
+## Audit to Ranger
+
+To send each decision to Ranger's audit store, add the following:
+
+```yaml
+rbac_ranger_audit_url: http://solr.example.com:8983/solr/ranger_audits   # or http://es:9200/ranger_audits
+rbac_ranger_audit_type: solr            # or elasticsearch
+rbac_ranger_audit_spool_dir: /var/lib/hardcharger/ranger-audit
+```
+
+Each event names the user, the resource, the access type, whether it was allowed, and the
+deciding policy and its version. A default deny is recorded as policy `-1`. Each event also
+carries the session and the statement, redacted as the log shows it. Refusals are audited too.
+
+Events are sent in batches (`rbac_ranger_audit_batch_size`, `rbac_ranger_audit_flush_ms`),
+and sending them never holds up a statement. While the audit store is down, events wait in
+`rbac_ranger_audit_spool_dir` (owner-only, up to `rbac_ranger_audit_spool_max_mb`). They're
+sent oldest first once it answers, after a restart too. Each event has a unique id, so one
+sent twice is stored once. Without a spool, events the store doesn't take are dropped and
+counted.
+
+Hardcharger's own [audit log](/guides/instrumentation-and-audit/) is kept either way.
+
+## When Ranger Admin is down
+
+- The server keeps enforcing the last policies it downloaded, and logs a warning.
+- With `rbac_ranger_cache_dir`, those policies are saved to disk, so a restart while Admin
+  is down still enforces them.
+- With no cache and no answer, store users are refused until Admin answers. The
+  administrator is not.
+- `rbac_ranger_max_policy_age_seconds` limits how stale the policies may get. Past it, store
+  users are refused until Admin answers again (fail closed). `0`, the default, means no
+  limit.
+- A prepared statement is checked again on its next run after the policies change.
+
+## Metrics
+
+With [metrics](/guides/metrics/) on:
+
+| Metric | |
+| --- | --- |
+| `hardcharger_ranger_policies_held` | 1 when policies are held (from Admin or the cache) |
+| `hardcharger_ranger_policy_age_seconds` | seconds since Admin last answered |
+| `hardcharger_ranger_policy_version` | the policy version in force |
+| `hardcharger_ranger_audit_events_total{result}` | audit events `sent`, `spooled`, `dropped` |
+| `hardcharger_ranger_audit_post_failures_total` | requests to the audit store that failed |
+| `hardcharger_ranger_audit_queued` | events waiting in memory |
+| `hardcharger_ranger_audit_spool_bytes` | bytes waiting in the spool |
+
+Alert on `hardcharger_ranger_policy_age_seconds` growing, and on any increase in
+`hardcharger_ranger_audit_events_total{result="dropped"}`.
+
+## Not supported yet
+
+<Aside type="caution">
+- Tag-based policies (Atlas) are not enforced. The server logs a warning when the download
+  holds any.
+- Security zones are not supported. The service's own policies apply to every resource, and
+  the server logs a warning.
+- Policy deltas aren't used: the server always downloads whole policy sets.
+- Kerberos (SPNEGO) authentication to Ranger Admin isn't supported. Use Basic authentication
+  or mutual TLS.
+</Aside>
+
+System privileges stay in Hardcharger's store, and Ranger doesn't create Hardcharger users.

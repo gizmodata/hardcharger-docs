@@ -85,6 +85,11 @@ storage privileges can be limited to locations (`ON LOCATION 's3://bucket/prefix
 touches an attached DuckLake catalog's storage directly, and only the administrator sees where an
 attached database lives (`duckdb_databases().path`, which can hold a connection string's password).
 
+**With Apache Ranger** ([`rbac_ranger_url`](/guides/apache-ranger/)), an opt-in on top of access
+control, policies managed in Ranger Admin decide object and column privileges, row filters and
+masks instead of grants. The same in-engine check enforces them, and each decision can be audited
+to Ranger's audit store. Users, tenants and system privileges stay in the store.
+
 ## Guards that apply to everyone
 
 Some things are refused whatever the role, administrators included:

@@ -227,10 +227,16 @@ Alert on `hardcharger_ranger_policy_age_seconds` growing, and on any increase in
 ## Not supported yet
 
 <Aside type="caution">
-- Tag-based policies (Atlas) are not enforced. The server logs a warning when the download
-  holds any.
-- Security zones are not supported. The service's own policies apply to every resource, and
-  the server logs a warning.
+- Tag-based policies (Atlas) aren't evaluated, because the server doesn't download which
+  resources carry which tags. A tag policy that only allows is ignored, so it gives no access
+  here, and a warning is logged. A tag policy that would take access away could reach any
+  resource. That means a deny item, `isDenyAllElse`, a mask or a row filter. While one exists,
+  every resource is refused for store users, with an error naming the tag policy. Ranger's
+  default `EXPIRES_ON` tag policy is one of these. Delete such policies, or unlink the tag
+  service from the `hardcharger` service.
+- Security zones aren't evaluated. Each zone resource, and everything under it, is refused
+  for store users, with an error naming the zone. Resources outside every zone are decided by
+  the service's own policies.
 - Policy deltas aren't used: the server always downloads whole policy sets.
 - Kerberos (SPNEGO) authentication to Ranger Admin isn't supported. Use Basic authentication
   or mutual TLS.

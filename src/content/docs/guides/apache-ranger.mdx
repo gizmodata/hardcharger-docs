@@ -177,7 +177,7 @@ grant nothing in Ranger mode. Express exceptions as Ranger policy items instead.
 To send each decision to Ranger's audit store, add the following:
 
 ```yaml
-rbac_ranger_audit_url: http://solr.example.com:8983/solr/ranger_audits   # or http://es:9200/ranger_audits
+rbac_ranger_audit_url: http://solr.example.com:8983/solr/ranger_audits   # or http://es.example.com:9200/ranger_audits
 rbac_ranger_audit_type: solr            # or elasticsearch
 rbac_ranger_audit_spool_dir: /var/lib/hardcharger/ranger-audit
 ```

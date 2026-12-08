@@ -818,7 +818,7 @@
       "yaml_key": "rbac_ranger_url",
       "type": "string",
       "default": "",
-      "description": "let Apache Ranger decide data access: the Ranger Admin URL (https://host:6182) whose policies for rbac_ranger_service_name (both required) grant and deny object and column access and supply row filters and masks. The store keeps users, credentials, tenants, system privileges and SYSTEM ADMIN; object GRANT and REVOKE, and row and masking policy DDL, are refused. Needs rbac_store_uri. Unset: the native store decides everything"
+      "description": "let Apache Ranger decide data access: the Ranger Admin URL (https://ranger.example.com:6182) whose policies for rbac_ranger_service_name (both required) grant and deny object and column access and supply row filters and masks. The store keeps users, credentials, tenants, system privileges and SYSTEM ADMIN; object GRANT and REVOKE, and row and masking policy DDL, are refused. Needs rbac_store_uri. Unset: the native store decides everything"
     },
     {
       "name": "rbac_ranger_service_name",
@@ -948,7 +948,7 @@
       "yaml_key": "rbac_ranger_audit_url",
       "type": "string",
       "default": "",
-      "description": "send every data-access decision Ranger made to Ranger's audit store, where Ranger Admin's Audit tab shows it: a Solr collection URL (http://solr:8983/solr/ranger_audits) or an Elasticsearch index URL (http://es:9200/ranger_audits), per rbac_ranger_audit_type. Empty: none (the native audit log is kept either way)"
+      "description": "send every data-access decision Ranger made to Ranger's audit store, where Ranger Admin's Audit tab shows it: a Solr collection URL (http://solr.example.com:8983/solr/ranger_audits) or an Elasticsearch index URL (http://es.example.com:9200/ranger_audits), per rbac_ranger_audit_type. Empty: none (the native audit log is kept either way)"
     },
     {
       "name": "rbac_ranger_audit_type",

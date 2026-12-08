@@ -34,7 +34,7 @@ Besides the options below, the server takes these command-line actions, which ru
 | `--verify-audit-log FILE [--verify-audit-log-partial]` | Check an [audit log](/guides/instrumentation-and-audit/#the-audit-log)'s hash chain |
 | `--verify-credentials` | Decide a credential read from stdin as the token endpoint would, [writing nothing](/guides/access-control/#checking-a-credential-without-the-server); exit 0 verified, 1 refused, 2 bad input, 3 undecided |
 
-116 options in 15 groups: [Listener](#listener) · [TLS](#tls) · [Database](#database) · [Authentication](#authentication) · [Browser sign-in](#browser-sign-in) · [Sessions](#sessions) · [Statements](#statements) · [Access control](#access-control) · [Statement queue](#statement-queue) · [Guards](#guards) · [Cluster](#cluster) · [Operations](#operations) · [Instrumentation](#instrumentation) · [Catalog logging](#catalog-logging) · [Metrics](#metrics).
+141 options in 16 groups: [Listener](#listener) · [TLS](#tls) · [Database](#database) · [Authentication](#authentication) · [Browser sign-in](#browser-sign-in) · [Sessions](#sessions) · [Statements](#statements) · [Access control](#access-control) · [Apache Ranger](#apache-ranger) · [Statement queue](#statement-queue) · [Guards](#guards) · [Cluster](#cluster) · [Operations](#operations) · [Instrumentation](#instrumentation) · [Catalog logging](#catalog-logging) · [Metrics](#metrics).
 
 ## Listener
 
@@ -1011,6 +1011,308 @@ Key that seals access-control audit records into a tamper-evident chain (HMAC-SH
 | YAML | `audit_chain_key: …` |
 | Type | string |
 | Default | `(empty)` |
+
+## Apache Ranger
+
+### `rbac_ranger_url`
+
+Let Apache Ranger decide data access: the Ranger Admin URL (https://ranger.example.com:6182) whose policies for rbac_ranger_service_name (both required) grant and deny object and column access and supply row filters and masks. The store keeps users, credentials, tenants, system privileges and SYSTEM ADMIN; object GRANT and REVOKE, and row and masking policy DDL, are refused. Needs rbac_store_uri. Unset: the native store decides everything.
+
+| | |
+|---|---|
+| Flag | `--rbac-ranger-url <value>` |
+| Environment | `HARDCHARGER_RBAC_RANGER_URL` |
+| YAML | `rbac_ranger_url: …` |
+| Type | string |
+| Default | `(empty)` |
+
+### `rbac_ranger_service_name`
+
+The Ranger service (of the hardcharger service type) whose policies apply.
+
+| | |
+|---|---|
+| Flag | `--rbac-ranger-service-name <value>` |
+| Environment | `HARDCHARGER_RBAC_RANGER_SERVICE_NAME` |
+| YAML | `rbac_ranger_service_name: …` |
+| Type | string |
+| Default | `(empty)` |
+
+### `rbac_ranger_cluster_name`
+
+The cluster name sent to Ranger Admin and put in audit events (Ranger's cluster_name)
+
+| | |
+|---|---|
+| Flag | `--rbac-ranger-cluster-name <value>` |
+| Environment | `HARDCHARGER_RBAC_RANGER_CLUSTER_NAME` |
+| YAML | `rbac_ranger_cluster_name: …` |
+| Type | string |
+| Default | `(empty)` |
+
+### `rbac_ranger_username`
+
+User for HTTP Basic authentication to Ranger Admin (with rbac_ranger_password)
+
+| | |
+|---|---|
+| Flag | `--rbac-ranger-username <value>` |
+| Environment | `HARDCHARGER_RBAC_RANGER_USERNAME` |
+| YAML | `rbac_ranger_username: …` |
+| Type | string |
+| Default | `(empty)` |
+
+### `rbac_ranger_password`
+
+Password for rbac_ranger_username (prefer the environment variable)
+
+| | |
+|---|---|
+| Flag | `--rbac-ranger-password <value>` |
+| Environment | `HARDCHARGER_RBAC_RANGER_PASSWORD` |
+| YAML | `rbac_ranger_password: …` |
+| Type | string |
+| Default | `(empty)` |
+
+### `rbac_ranger_ca_file`
+
+PEM CA bundle that verifies Ranger Admin's certificate (default: the system's)
+
+| | |
+|---|---|
+| Flag | `--rbac-ranger-ca-file <value>` |
+| Environment | `HARDCHARGER_RBAC_RANGER_CA_FILE` |
+| YAML | `rbac_ranger_ca_file: …` |
+| Type | string |
+| Default | `(empty)` |
+
+### `rbac_ranger_client_cert`
+
+PEM client certificate presented to Ranger Admin (mutual TLS, with rbac_ranger_client_key)
+
+| | |
+|---|---|
+| Flag | `--rbac-ranger-client-cert <value>` |
+| Environment | `HARDCHARGER_RBAC_RANGER_CLIENT_CERT` |
+| YAML | `rbac_ranger_client_cert: …` |
+| Type | string |
+| Default | `(empty)` |
+
+### `rbac_ranger_client_key`
+
+PEM private key of rbac_ranger_client_cert.
+
+| | |
+|---|---|
+| Flag | `--rbac-ranger-client-key <value>` |
+| Environment | `HARDCHARGER_RBAC_RANGER_CLIENT_KEY` |
+| YAML | `rbac_ranger_client_key: …` |
+| Type | string |
+| Default | `(empty)` |
+
+### `rbac_ranger_poll_interval_ms`
+
+How often to ask Ranger Admin for changed policies, roles and user groups, from 100 ms: a change takes effect within one interval.
+
+| | |
+|---|---|
+| Flag | `--rbac-ranger-poll-interval-ms <n>` |
+| Environment | `HARDCHARGER_RBAC_RANGER_POLL_INTERVAL_MS` |
+| YAML | `rbac_ranger_poll_interval_ms: …` |
+| Type | integer |
+| Default | `30000` |
+
+### `rbac_ranger_timeout_ms`
+
+The longest one request to Ranger Admin or to the Ranger audit store may take (0: 10000)
+
+| | |
+|---|---|
+| Flag | `--rbac-ranger-timeout-ms <n>` |
+| Environment | `HARDCHARGER_RBAC_RANGER_TIMEOUT_MS` |
+| YAML | `rbac_ranger_timeout_ms: …` |
+| Type | integer |
+| Default | `10000` |
+
+### `rbac_ranger_cache_dir`
+
+Directory keeping the last policies Ranger Admin gave (owner-only), so a restart while it is down still enforces them. Empty: no cache, and store users are refused until Ranger Admin answers.
+
+| | |
+|---|---|
+| Flag | `--rbac-ranger-cache-dir <value>` |
+| Environment | `HARDCHARGER_RBAC_RANGER_CACHE_DIR` |
+| YAML | `rbac_ranger_cache_dir: …` |
+| Type | string |
+| Default | `(empty)` |
+
+### `rbac_ranger_max_policy_age_seconds`
+
+While Ranger Admin does not answer, statements go on with the last policies it gave; past this many seconds every principal but the administrator is refused until it answers again (fail closed). 0: no limit.
+
+| | |
+|---|---|
+| Flag | `--rbac-ranger-max-policy-age-seconds <n>` |
+| Environment | `HARDCHARGER_RBAC_RANGER_MAX_POLICY_AGE_SECONDS` |
+| YAML | `rbac_ranger_max_policy_age_seconds: …` |
+| Type | integer |
+| Default | `0` |
+
+### `rbac_ranger_native_roles_as_ranger_roles`
+
+Also match a user's native roles (granted in the store) against the roles Ranger policies name, as if they were Ranger roles; helps a migration from native grants.
+
+| | |
+|---|---|
+| Flag | `--rbac-ranger-native-roles-as-ranger-roles` |
+| Environment | `HARDCHARGER_RBAC_RANGER_NATIVE_ROLES_AS_RANGER_ROLES` |
+| YAML | `rbac_ranger_native_roles_as_ranger_roles: …` |
+| Type | boolean |
+| Default | `false` |
+
+### `rbac_ranger_audit_url`
+
+Send every data-access decision Ranger made to Ranger's audit store, where Ranger Admin's Audit tab shows it: a Solr collection URL (http://solr.example.com:8983/solr/ranger_audits) or an Elasticsearch index URL (http://es.example.com:9200/ranger_audits), per rbac_ranger_audit_type. Empty: none (the native audit log is kept either way)
+
+| | |
+|---|---|
+| Flag | `--rbac-ranger-audit-url <value>` |
+| Environment | `HARDCHARGER_RBAC_RANGER_AUDIT_URL` |
+| YAML | `rbac_ranger_audit_url: …` |
+| Type | string |
+| Default | `(empty)` |
+
+### `rbac_ranger_audit_type`
+
+The audit store behind rbac_ranger_audit_url: solr or elasticsearch.
+
+| | |
+|---|---|
+| Flag | `--rbac-ranger-audit-type <value>` |
+| Environment | `HARDCHARGER_RBAC_RANGER_AUDIT_TYPE` |
+| YAML | `rbac_ranger_audit_type: …` |
+| Type | string |
+| Default | `solr` |
+
+### `rbac_ranger_audit_username`
+
+User for HTTP Basic authentication to the audit store.
+
+| | |
+|---|---|
+| Flag | `--rbac-ranger-audit-username <value>` |
+| Environment | `HARDCHARGER_RBAC_RANGER_AUDIT_USERNAME` |
+| YAML | `rbac_ranger_audit_username: …` |
+| Type | string |
+| Default | `(empty)` |
+
+### `rbac_ranger_audit_password`
+
+Password for rbac_ranger_audit_username (prefer the environment variable)
+
+| | |
+|---|---|
+| Flag | `--rbac-ranger-audit-password <value>` |
+| Environment | `HARDCHARGER_RBAC_RANGER_AUDIT_PASSWORD` |
+| YAML | `rbac_ranger_audit_password: …` |
+| Type | string |
+| Default | `(empty)` |
+
+### `rbac_ranger_audit_ca_file`
+
+PEM CA bundle that verifies the audit store's certificate (default: the system's)
+
+| | |
+|---|---|
+| Flag | `--rbac-ranger-audit-ca-file <value>` |
+| Environment | `HARDCHARGER_RBAC_RANGER_AUDIT_CA_FILE` |
+| YAML | `rbac_ranger_audit_ca_file: …` |
+| Type | string |
+| Default | `(empty)` |
+
+### `rbac_ranger_audit_client_cert`
+
+PEM client certificate presented to the audit store (mutual TLS)
+
+| | |
+|---|---|
+| Flag | `--rbac-ranger-audit-client-cert <value>` |
+| Environment | `HARDCHARGER_RBAC_RANGER_AUDIT_CLIENT_CERT` |
+| YAML | `rbac_ranger_audit_client_cert: …` |
+| Type | string |
+| Default | `(empty)` |
+
+### `rbac_ranger_audit_client_key`
+
+PEM private key of rbac_ranger_audit_client_cert.
+
+| | |
+|---|---|
+| Flag | `--rbac-ranger-audit-client-key <value>` |
+| Environment | `HARDCHARGER_RBAC_RANGER_AUDIT_CLIENT_KEY` |
+| YAML | `rbac_ranger_audit_client_key: …` |
+| Type | string |
+| Default | `(empty)` |
+
+### `rbac_ranger_audit_batch_size`
+
+Most audit events sent in one request, from 1 to 10000.
+
+| | |
+|---|---|
+| Flag | `--rbac-ranger-audit-batch-size <n>` |
+| Environment | `HARDCHARGER_RBAC_RANGER_AUDIT_BATCH_SIZE` |
+| YAML | `rbac_ranger_audit_batch_size: …` |
+| Type | integer |
+| Default | `500` |
+
+### `rbac_ranger_audit_flush_ms`
+
+How long audit events may wait to be sent, from 10 ms (a full batch goes at once)
+
+| | |
+|---|---|
+| Flag | `--rbac-ranger-audit-flush-ms <n>` |
+| Environment | `HARDCHARGER_RBAC_RANGER_AUDIT_FLUSH_MS` |
+| YAML | `rbac_ranger_audit_flush_ms: …` |
+| Type | integer |
+| Default | `1000` |
+
+### `rbac_ranger_audit_queue_capacity`
+
+Most audit events held in memory waiting to be sent; past it new events are dropped (counted in hardcharger_ranger_audit_events_total\{result="dropped"\}), never waited for.
+
+| | |
+|---|---|
+| Flag | `--rbac-ranger-audit-queue-capacity <n>` |
+| Environment | `HARDCHARGER_RBAC_RANGER_AUDIT_QUEUE_CAPACITY` |
+| YAML | `rbac_ranger_audit_queue_capacity: …` |
+| Type | integer |
+| Default | `100000` |
+
+### `rbac_ranger_audit_spool_dir`
+
+Directory where audit events wait (owner-only) while the audit store is down, sent oldest first once it answers, across restarts too. Empty: events it does not take are dropped.
+
+| | |
+|---|---|
+| Flag | `--rbac-ranger-audit-spool-dir <value>` |
+| Environment | `HARDCHARGER_RBAC_RANGER_AUDIT_SPOOL_DIR` |
+| YAML | `rbac_ranger_audit_spool_dir: …` |
+| Type | string |
+| Default | `(empty)` |
+
+### `rbac_ranger_audit_spool_max_mb`
+
+The largest the audit spool may grow, in MiB (at least 1); events past it are dropped.
+
+| | |
+|---|---|
+| Flag | `--rbac-ranger-audit-spool-max-mb <n>` |
+| Environment | `HARDCHARGER_RBAC_RANGER_AUDIT_SPOOL_MAX_MB` |
+| YAML | `rbac_ranger_audit_spool_max_mb: …` |
+| Type | integer |
+| Default | `256` |
 
 ## Statement queue
 

@@ -811,6 +811,256 @@
       "description": "key that seals access-control audit records into a tamper-evident chain (HMAC-SHA256; unset: SHA-256); --verify-audit-log FILE checks a JSON log"
     },
     {
+      "name": "rbac_ranger_url",
+      "group": "Apache Ranger",
+      "flag": "--rbac-ranger-url",
+      "env": "HARDCHARGER_RBAC_RANGER_URL",
+      "yaml_key": "rbac_ranger_url",
+      "type": "string",
+      "default": "",
+      "description": "let Apache Ranger decide data access: the Ranger Admin URL (https://ranger.example.com:6182) whose policies for rbac_ranger_service_name (both required) grant and deny object and column access and supply row filters and masks. The store keeps users, credentials, tenants, system privileges and SYSTEM ADMIN; object GRANT and REVOKE, and row and masking policy DDL, are refused. Needs rbac_store_uri. Unset: the native store decides everything"
+    },
+    {
+      "name": "rbac_ranger_service_name",
+      "group": "Apache Ranger",
+      "flag": "--rbac-ranger-service-name",
+      "env": "HARDCHARGER_RBAC_RANGER_SERVICE_NAME",
+      "yaml_key": "rbac_ranger_service_name",
+      "type": "string",
+      "default": "",
+      "description": "the Ranger service (of the hardcharger service type) whose policies apply"
+    },
+    {
+      "name": "rbac_ranger_cluster_name",
+      "group": "Apache Ranger",
+      "flag": "--rbac-ranger-cluster-name",
+      "env": "HARDCHARGER_RBAC_RANGER_CLUSTER_NAME",
+      "yaml_key": "rbac_ranger_cluster_name",
+      "type": "string",
+      "default": "",
+      "description": "the cluster name sent to Ranger Admin and put in audit events (Ranger's cluster_name)"
+    },
+    {
+      "name": "rbac_ranger_username",
+      "group": "Apache Ranger",
+      "flag": "--rbac-ranger-username",
+      "env": "HARDCHARGER_RBAC_RANGER_USERNAME",
+      "yaml_key": "rbac_ranger_username",
+      "type": "string",
+      "default": "",
+      "description": "user for HTTP Basic authentication to Ranger Admin (with rbac_ranger_password)"
+    },
+    {
+      "name": "rbac_ranger_password",
+      "group": "Apache Ranger",
+      "flag": "--rbac-ranger-password",
+      "env": "HARDCHARGER_RBAC_RANGER_PASSWORD",
+      "yaml_key": "rbac_ranger_password",
+      "type": "string",
+      "default": "",
+      "description": "password for rbac_ranger_username (prefer the environment variable)"
+    },
+    {
+      "name": "rbac_ranger_ca_file",
+      "group": "Apache Ranger",
+      "flag": "--rbac-ranger-ca-file",
+      "env": "HARDCHARGER_RBAC_RANGER_CA_FILE",
+      "yaml_key": "rbac_ranger_ca_file",
+      "type": "string",
+      "default": "",
+      "description": "PEM CA bundle that verifies Ranger Admin's certificate (default: the system's)"
+    },
+    {
+      "name": "rbac_ranger_client_cert",
+      "group": "Apache Ranger",
+      "flag": "--rbac-ranger-client-cert",
+      "env": "HARDCHARGER_RBAC_RANGER_CLIENT_CERT",
+      "yaml_key": "rbac_ranger_client_cert",
+      "type": "string",
+      "default": "",
+      "description": "PEM client certificate presented to Ranger Admin (mutual TLS, with rbac_ranger_client_key)"
+    },
+    {
+      "name": "rbac_ranger_client_key",
+      "group": "Apache Ranger",
+      "flag": "--rbac-ranger-client-key",
+      "env": "HARDCHARGER_RBAC_RANGER_CLIENT_KEY",
+      "yaml_key": "rbac_ranger_client_key",
+      "type": "string",
+      "default": "",
+      "description": "PEM private key of rbac_ranger_client_cert"
+    },
+    {
+      "name": "rbac_ranger_poll_interval_ms",
+      "group": "Apache Ranger",
+      "flag": "--rbac-ranger-poll-interval-ms",
+      "env": "HARDCHARGER_RBAC_RANGER_POLL_INTERVAL_MS",
+      "yaml_key": "rbac_ranger_poll_interval_ms",
+      "type": "integer",
+      "default": "30000",
+      "description": "how often to ask Ranger Admin for changed policies, roles and user groups, from 100 ms: a change takes effect within one interval"
+    },
+    {
+      "name": "rbac_ranger_timeout_ms",
+      "group": "Apache Ranger",
+      "flag": "--rbac-ranger-timeout-ms",
+      "env": "HARDCHARGER_RBAC_RANGER_TIMEOUT_MS",
+      "yaml_key": "rbac_ranger_timeout_ms",
+      "type": "integer",
+      "default": "10000",
+      "description": "the longest one request to Ranger Admin or to the Ranger audit store may take (0: 10000)"
+    },
+    {
+      "name": "rbac_ranger_cache_dir",
+      "group": "Apache Ranger",
+      "flag": "--rbac-ranger-cache-dir",
+      "env": "HARDCHARGER_RBAC_RANGER_CACHE_DIR",
+      "yaml_key": "rbac_ranger_cache_dir",
+      "type": "string",
+      "default": "",
+      "description": "directory keeping the last policies Ranger Admin gave (owner-only), so a restart while it is down still enforces them. Empty: no cache, and store users are refused until Ranger Admin answers"
+    },
+    {
+      "name": "rbac_ranger_max_policy_age_seconds",
+      "group": "Apache Ranger",
+      "flag": "--rbac-ranger-max-policy-age-seconds",
+      "env": "HARDCHARGER_RBAC_RANGER_MAX_POLICY_AGE_SECONDS",
+      "yaml_key": "rbac_ranger_max_policy_age_seconds",
+      "type": "integer",
+      "default": "0",
+      "description": "while Ranger Admin does not answer, statements go on with the last policies it gave; past this many seconds every principal but the administrator is refused until it answers again (fail closed). 0: no limit"
+    },
+    {
+      "name": "rbac_ranger_native_roles_as_ranger_roles",
+      "group": "Apache Ranger",
+      "flag": "--rbac-ranger-native-roles-as-ranger-roles",
+      "env": "HARDCHARGER_RBAC_RANGER_NATIVE_ROLES_AS_RANGER_ROLES",
+      "yaml_key": "rbac_ranger_native_roles_as_ranger_roles",
+      "type": "boolean",
+      "default": "false",
+      "description": "also match a user's native roles (granted in the store) against the roles Ranger policies name, as if they were Ranger roles; helps a migration from native grants"
+    },
+    {
+      "name": "rbac_ranger_audit_url",
+      "group": "Apache Ranger",
+      "flag": "--rbac-ranger-audit-url",
+      "env": "HARDCHARGER_RBAC_RANGER_AUDIT_URL",
+      "yaml_key": "rbac_ranger_audit_url",
+      "type": "string",
+      "default": "",
+      "description": "send every data-access decision Ranger made to Ranger's audit store, where Ranger Admin's Audit tab shows it: a Solr collection URL (http://solr.example.com:8983/solr/ranger_audits) or an Elasticsearch index URL (http://es.example.com:9200/ranger_audits), per rbac_ranger_audit_type. Empty: none (the native audit log is kept either way)"
+    },
+    {
+      "name": "rbac_ranger_audit_type",
+      "group": "Apache Ranger",
+      "flag": "--rbac-ranger-audit-type",
+      "env": "HARDCHARGER_RBAC_RANGER_AUDIT_TYPE",
+      "yaml_key": "rbac_ranger_audit_type",
+      "type": "string",
+      "default": "solr",
+      "description": "the audit store behind rbac_ranger_audit_url: solr or elasticsearch"
+    },
+    {
+      "name": "rbac_ranger_audit_username",
+      "group": "Apache Ranger",
+      "flag": "--rbac-ranger-audit-username",
+      "env": "HARDCHARGER_RBAC_RANGER_AUDIT_USERNAME",
+      "yaml_key": "rbac_ranger_audit_username",
+      "type": "string",
+      "default": "",
+      "description": "user for HTTP Basic authentication to the audit store"
+    },
+    {
+      "name": "rbac_ranger_audit_password",
+      "group": "Apache Ranger",
+      "flag": "--rbac-ranger-audit-password",
+      "env": "HARDCHARGER_RBAC_RANGER_AUDIT_PASSWORD",
+      "yaml_key": "rbac_ranger_audit_password",
+      "type": "string",
+      "default": "",
+      "description": "password for rbac_ranger_audit_username (prefer the environment variable)"
+    },
+    {
+      "name": "rbac_ranger_audit_ca_file",
+      "group": "Apache Ranger",
+      "flag": "--rbac-ranger-audit-ca-file",
+      "env": "HARDCHARGER_RBAC_RANGER_AUDIT_CA_FILE",
+      "yaml_key": "rbac_ranger_audit_ca_file",
+      "type": "string",
+      "default": "",
+      "description": "PEM CA bundle that verifies the audit store's certificate (default: the system's)"
+    },
+    {
+      "name": "rbac_ranger_audit_client_cert",
+      "group": "Apache Ranger",
+      "flag": "--rbac-ranger-audit-client-cert",
+      "env": "HARDCHARGER_RBAC_RANGER_AUDIT_CLIENT_CERT",
+      "yaml_key": "rbac_ranger_audit_client_cert",
+      "type": "string",
+      "default": "",
+      "description": "PEM client certificate presented to the audit store (mutual TLS)"
+    },
+    {
+      "name": "rbac_ranger_audit_client_key",
+      "group": "Apache Ranger",
+      "flag": "--rbac-ranger-audit-client-key",
+      "env": "HARDCHARGER_RBAC_RANGER_AUDIT_CLIENT_KEY",
+      "yaml_key": "rbac_ranger_audit_client_key",
+      "type": "string",
+      "default": "",
+      "description": "PEM private key of rbac_ranger_audit_client_cert"
+    },
+    {
+      "name": "rbac_ranger_audit_batch_size",
+      "group": "Apache Ranger",
+      "flag": "--rbac-ranger-audit-batch-size",
+      "env": "HARDCHARGER_RBAC_RANGER_AUDIT_BATCH_SIZE",
+      "yaml_key": "rbac_ranger_audit_batch_size",
+      "type": "integer",
+      "default": "500",
+      "description": "most audit events sent in one request, from 1 to 10000"
+    },
+    {
+      "name": "rbac_ranger_audit_flush_ms",
+      "group": "Apache Ranger",
+      "flag": "--rbac-ranger-audit-flush-ms",
+      "env": "HARDCHARGER_RBAC_RANGER_AUDIT_FLUSH_MS",
+      "yaml_key": "rbac_ranger_audit_flush_ms",
+      "type": "integer",
+      "default": "1000",
+      "description": "how long audit events may wait to be sent, from 10 ms (a full batch goes at once)"
+    },
+    {
+      "name": "rbac_ranger_audit_queue_capacity",
+      "group": "Apache Ranger",
+      "flag": "--rbac-ranger-audit-queue-capacity",
+      "env": "HARDCHARGER_RBAC_RANGER_AUDIT_QUEUE_CAPACITY",
+      "yaml_key": "rbac_ranger_audit_queue_capacity",
+      "type": "integer",
+      "default": "100000",
+      "description": "most audit events held in memory waiting to be sent; past it new events are dropped (counted in hardcharger_ranger_audit_events_total{result=\"dropped\"}), never waited for"
+    },
+    {
+      "name": "rbac_ranger_audit_spool_dir",
+      "group": "Apache Ranger",
+      "flag": "--rbac-ranger-audit-spool-dir",
+      "env": "HARDCHARGER_RBAC_RANGER_AUDIT_SPOOL_DIR",
+      "yaml_key": "rbac_ranger_audit_spool_dir",
+      "type": "string",
+      "default": "",
+      "description": "directory where audit events wait (owner-only) while the audit store is down, sent oldest first once it answers, across restarts too. Empty: events it does not take are dropped"
+    },
+    {
+      "name": "rbac_ranger_audit_spool_max_mb",
+      "group": "Apache Ranger",
+      "flag": "--rbac-ranger-audit-spool-max-mb",
+      "env": "HARDCHARGER_RBAC_RANGER_AUDIT_SPOOL_MAX_MB",
+      "yaml_key": "rbac_ranger_audit_spool_max_mb",
+      "type": "integer",
+      "default": "256",
+      "description": "the largest the audit spool may grow, in MiB (at least 1); events past it are dropped"
+    },
+    {
       "name": "max_concurrent_statements",
       "group": "Statement queue",
       "flag": "--max-concurrent-statements",

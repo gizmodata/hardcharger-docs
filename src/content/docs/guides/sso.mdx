@@ -429,3 +429,7 @@ http://127.0.0.1:8099/authorize
 
 A sign-in expires after 10 minutes. Only open sign-in links your own client opened: a sign-in
 someone else started and sent you gives them your token.
+
+## Trust a private identity-provider CA
+
+If the identity provider uses a private certificate authority, set [`token_issuer_ca_file`](/reference/configuration/#token_issuer_ca_file) to a PEM file containing its CA certificates. Hardcharger adds these certificates to system trust for OpenID Connect discovery, signing keys and user-info requests to the issuer. This setting applies only to the server’s connections to that issuer.

@@ -7,6 +7,10 @@ default:
   args: [--database, my.duckdb, --health-port, "31338"]
   env: {HARDCHARGER_ADMIN_PASSWORD: change-me}
 
+local-cluster:
+  args: [--database, my.duckdb, --health-port, "31338", --local-cluster, "3"]
+  env: {HARDCHARGER_ADMIN_PASSWORD: change-me}
+
 metrics:
   args: [--database, my.duckdb, --health-port, "31338", --enable-metrics]
   env: {HARDCHARGER_ADMIN_PASSWORD: change-me}

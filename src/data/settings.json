@@ -1,5 +1,14 @@
 [
   {
+    "name": "hardcharger.cluster_spill_directory",
+    "scope": "GLOBAL",
+    "input_type": "VARCHAR",
+    "default_value": "",
+    "cli_flag": "--cluster-spill-directory",
+    "env_var": "HARDCHARGER_CLUSTER_SPILL_DIRECTORY",
+    "description": "Parent for private distributed spill files on this node (empty: server scratch). Changes require no retained stages; RESET restores startup configuration."
+  },
+  {
     "name": "hardcharger.graceful_shutdown",
     "scope": "GLOBAL",
     "input_type": "BOOLEAN",
@@ -45,6 +54,33 @@
     "description": "Skip the statement queue for this session (admins only may turn it on)."
   },
   {
+    "name": "hardcharger.exchange_bloom",
+    "scope": "SESSION",
+    "input_type": "BOOLEAN",
+    "default_value": "true",
+    "cli_flag": null,
+    "env_var": null,
+    "description": "Bloom-filter the big side of an exchanged join by the other side's keys before its rows travel."
+  },
+  {
+    "name": "hardcharger.ndv_background",
+    "scope": "SESSION",
+    "input_type": "BOOLEAN",
+    "default_value": "true",
+    "cli_flag": null,
+    "env_var": null,
+    "description": "With ndv_estimates: take missing sketches behind the statement (it plans with DuckDB's estimates meanwhile) instead of before planning it."
+  },
+  {
+    "name": "hardcharger.ndv_estimates",
+    "scope": "SESSION",
+    "input_type": "BOOLEAN",
+    "default_value": "true",
+    "cli_flag": null,
+    "env_var": null,
+    "description": "Estimate a distributed statement's joins and GROUP BYs over lake tables from distinct-count sketches of their key columns."
+  },
+  {
     "name": "hardcharger.query_tag",
     "scope": "SESSION",
     "input_type": "VARCHAR",
@@ -52,6 +88,33 @@
     "cli_flag": null,
     "env_var": null,
     "description": "JSON object tagging this session's statements in instrumentation."
+  },
+  {
+    "name": "hardcharger.race_delay_ms",
+    "scope": "SESSION",
+    "input_type": "INTEGER",
+    "default_value": "1000",
+    "cli_flag": null,
+    "env_var": null,
+    "description": "With distribution 'auto', an aggregating statement starts on this node alone and the distributed plan joins the race after this many milliseconds; the first to finish answers (-1: no race, 0: both at once)."
+  },
+  {
+    "name": "hardcharger.race_max_rows",
+    "scope": "SESSION",
+    "input_type": "BIGINT",
+    "default_value": "2000000000",
+    "cli_flag": null,
+    "env_var": null,
+    "description": "A statement whose scans read more rows of their tables than this (whatever their filters keep) is planned across the cluster at once, with no race: one node can't win it (0: no bound)."
+  },
+  {
+    "name": "hardcharger.race_min_rows",
+    "scope": "SESSION",
+    "input_type": "BIGINT",
+    "default_value": "1000000",
+    "cli_flag": null,
+    "env_var": null,
+    "description": "A statement whose scans read fewer rows than this (by the optimizer's estimate) runs on this node alone, with no race: the cluster can't win it."
   },
   {
     "name": "hardcharger.session_tag",
@@ -63,6 +126,15 @@
     "description": "JSON object tagging this session in instrumentation."
   },
   {
+    "name": "hardcharger.stage_retries",
+    "scope": "SESSION",
+    "input_type": "INTEGER",
+    "default_value": "2",
+    "cli_flag": null,
+    "env_var": null,
+    "description": "How many times a distributed SELECT whose node was lost (killed, frozen past cluster_node_timeout_seconds, cut off) runs again without it, at the same snapshot, before it fails naming the nodes (0: never)."
+  },
+  {
     "name": "hardcharger.capture_query_profile",
     "scope": "SESSION_OR_GLOBAL",
     "input_type": "VARCHAR",
@@ -70,6 +142,24 @@
     "cli_flag": "--capture-query-profile",
     "env_var": "HARDCHARGER_CAPTURE_QUERY_PROFILE",
     "description": "Record DuckDB's query profile with each execution in instrumentation (off, standard, detailed)."
+  },
+  {
+    "name": "hardcharger.distribution",
+    "scope": "SESSION_OR_GLOBAL",
+    "input_type": "VARCHAR",
+    "default_value": "auto",
+    "cli_flag": "--cluster-distribution",
+    "env_var": "HARDCHARGER_CLUSTER_DISTRIBUTION",
+    "description": "Run a statement across the cluster's nodes when the planner can (auto), never (off), or fail one it can't (force)."
+  },
+  {
+    "name": "hardcharger.exchange_bloom_max_bytes",
+    "scope": "SESSION_OR_GLOBAL",
+    "input_type": "INTEGER",
+    "default_value": "67108864",
+    "cli_flag": "--cluster-exchange-bloom-max-bytes",
+    "env_var": "HARDCHARGER_CLUSTER_EXCHANGE_BLOOM_MAX_BYTES",
+    "description": "Maximum bytes per exchange Bloom filter, rounded down to a power of two."
   },
   {
     "name": "hardcharger.idle_in_transaction_session_timeout",
@@ -153,6 +243,87 @@
     "description": "Refuse attempts to enable unredacted secret output."
   },
   {
+    "name": "hardcharger.cluster_advertise_url",
+    "scope": "STARTUP",
+    "input_type": "VARCHAR",
+    "default_value": "",
+    "cli_flag": "--cluster-advertise-url",
+    "env_var": "HARDCHARGER_CLUSTER_ADVERTISE_URL",
+    "description": "Configured URL peers use for this node (empty: derive from the host and cluster port)."
+  },
+  {
+    "name": "hardcharger.cluster_client_url",
+    "scope": "STARTUP",
+    "input_type": "VARCHAR",
+    "default_value": "",
+    "cli_flag": "--cluster-client-url",
+    "env_var": "HARDCHARGER_CLUSTER_CLIENT_URL",
+    "description": "Configured URL clients use to read this node's result shares (empty: through the coordinator)."
+  },
+  {
+    "name": "hardcharger.cluster_enabled",
+    "scope": "STARTUP",
+    "input_type": "BOOLEAN",
+    "default_value": "false",
+    "cli_flag": "--cluster-enabled",
+    "env_var": "HARDCHARGER_CLUSTER_ENABLED",
+    "description": "Whether this server is a cluster member: the cluster_enabled option is true and cluster_port is nonzero. Setting the option to false preserves cluster settings but runs standalone; restart required."
+  },
+  {
+    "name": "hardcharger.cluster_exchange_location",
+    "scope": "STARTUP",
+    "input_type": "VARCHAR",
+    "default_value": "",
+    "cli_flag": "--cluster-exchange-location",
+    "env_var": "HARDCHARGER_CLUSTER_EXCHANGE_LOCATION",
+    "description": "URL prefix or shared directory of object_store exchanges."
+  },
+  {
+    "name": "hardcharger.cluster_exchange_mode",
+    "scope": "STARTUP",
+    "input_type": "VARCHAR",
+    "default_value": "direct",
+    "cli_flag": "--cluster-exchange-mode",
+    "env_var": "HARDCHARGER_CLUSTER_EXCHANGE_MODE",
+    "description": "How exchanged rows travel: direct, object_store or auto."
+  },
+  {
+    "name": "hardcharger.cluster_exchange_object_retention_hours",
+    "scope": "STARTUP",
+    "input_type": "INTEGER",
+    "default_value": "24",
+    "cli_flag": "--cluster-exchange-object-retention-hours",
+    "env_var": "HARDCHARGER_CLUSTER_EXCHANGE_OBJECT_RETENTION_HOURS",
+    "description": "Hours after which the sweeper removes leftover exchange prefixes."
+  },
+  {
+    "name": "hardcharger.cluster_exchange_object_wait_seconds",
+    "scope": "STARTUP",
+    "input_type": "INTEGER",
+    "default_value": "300",
+    "cli_flag": "--cluster-exchange-object-wait-seconds",
+    "env_var": "HARDCHARGER_CLUSTER_EXCHANGE_OBJECT_WAIT_SECONDS",
+    "description": "Seconds a consuming stage waits for the producing stage's objects."
+  },
+  {
+    "name": "hardcharger.cluster_exchange_port",
+    "scope": "STARTUP",
+    "input_type": "INTEGER",
+    "default_value": "0",
+    "cli_flag": "--cluster-exchange-port",
+    "env_var": "HARDCHARGER_CLUSTER_EXCHANGE_PORT",
+    "description": "Port of this node's exchange connections (0: any free port)."
+  },
+  {
+    "name": "hardcharger.cluster_heartbeat_seconds",
+    "scope": "STARTUP",
+    "input_type": "INTEGER",
+    "default_value": "2",
+    "cli_flag": "--cluster-heartbeat-seconds",
+    "env_var": "HARDCHARGER_CLUSTER_HEARTBEAT_SECONDS",
+    "description": "Seconds between cluster heartbeats and membership reads."
+  },
+  {
     "name": "hardcharger.cluster_id",
     "scope": "STARTUP",
     "input_type": "VARCHAR",
@@ -160,6 +331,96 @@
     "cli_flag": "--cluster-id",
     "env_var": "HARDCHARGER_CLUSTER_ID",
     "description": "UUID shared by the replicas of one cluster (empty when unset)."
+  },
+  {
+    "name": "hardcharger.cluster_identity_source",
+    "scope": "STARTUP",
+    "input_type": "VARCHAR",
+    "default_value": "san_uri",
+    "cli_flag": "--cluster-identity-source",
+    "env_var": "HARDCHARGER_CLUSTER_IDENTITY_SOURCE",
+    "description": "Where node certificates carry their identity: san_uri or subject_cn."
+  },
+  {
+    "name": "hardcharger.cluster_insecure_peers",
+    "scope": "STARTUP",
+    "input_type": "BOOLEAN",
+    "default_value": "false",
+    "cli_flag": "--cluster-insecure-peers",
+    "env_var": "HARDCHARGER_CLUSTER_INSECURE_PEERS",
+    "description": "Allow plaintext cluster peers authenticated by the shared token key (development only)."
+  },
+  {
+    "name": "hardcharger.cluster_node_name",
+    "scope": "STARTUP",
+    "input_type": "VARCHAR",
+    "default_value": "",
+    "cli_flag": "--cluster-node-name",
+    "env_var": "HARDCHARGER_CLUSTER_NODE_NAME",
+    "description": "Configured node name (empty: use the host name when joining)."
+  },
+  {
+    "name": "hardcharger.cluster_node_timeout_seconds",
+    "scope": "STARTUP",
+    "input_type": "INTEGER",
+    "default_value": "30",
+    "cli_flag": "--cluster-node-timeout-seconds",
+    "env_var": "HARDCHARGER_CLUSTER_NODE_TIMEOUT_SECONDS",
+    "description": "Seconds a node that others wait for may not answer on its cluster port, or send nothing on its exchange connections, before they give it up."
+  },
+  {
+    "name": "hardcharger.cluster_peers",
+    "scope": "STARTUP",
+    "input_type": "VARCHAR",
+    "default_value": "[]",
+    "cli_flag": "--cluster-peers",
+    "env_var": "HARDCHARGER_CLUSTER_PEERS",
+    "description": "Configured static peer URLs as a JSON array; credential values are redacted."
+  },
+  {
+    "name": "hardcharger.cluster_port",
+    "scope": "STARTUP",
+    "input_type": "INTEGER",
+    "default_value": "0",
+    "cli_flag": "--cluster-port",
+    "env_var": "HARDCHARGER_CLUSTER_PORT",
+    "description": "Configured node-to-node listener port (0: none; dormant when cluster_enabled is false)."
+  },
+  {
+    "name": "hardcharger.cluster_role",
+    "scope": "STARTUP",
+    "input_type": "VARCHAR",
+    "default_value": "both",
+    "cli_flag": "--cluster-role",
+    "env_var": "HARDCHARGER_CLUSTER_ROLE",
+    "description": "Configured node role: coordinator, worker or both. Restart required."
+  },
+  {
+    "name": "hardcharger.cluster_stage_memory_bytes",
+    "scope": "STARTUP",
+    "input_type": "INTEGER",
+    "default_value": "0",
+    "cli_flag": "--cluster-stage-memory-bytes",
+    "env_var": "HARDCHARGER_CLUSTER_STAGE_MEMORY_BYTES",
+    "description": "Cap in bytes on the staged rows a node holds in the engine's buffer pool (0: none, the memory limit is the limit); excess spills to cluster_spill_directory."
+  },
+  {
+    "name": "hardcharger.cluster_stream_idle_seconds",
+    "scope": "STARTUP",
+    "input_type": "INTEGER",
+    "default_value": "60",
+    "cli_flag": "--cluster-stream-idle-seconds",
+    "env_var": "HARDCHARGER_CLUSTER_STREAM_IDLE_SECONDS",
+    "description": "Seconds a node keeps a result stream another node reads without that node taking any of it."
+  },
+  {
+    "name": "hardcharger.cluster_write_orphan_lease_seconds",
+    "scope": "STARTUP",
+    "input_type": "INTEGER",
+    "default_value": "86400",
+    "cli_flag": "--cluster-write-orphan-lease-seconds",
+    "env_var": "HARDCHARGER_CLUSTER_WRITE_ORPHAN_LEASE_SECONDS",
+    "description": "Seconds after which the files of a distributed INSERT or CREATE TABLE AS that never committed are removed from the lake; a write taking over half of it fails."
   },
   {
     "name": "hardcharger.default_catalog",
@@ -286,6 +547,24 @@
     "cli_flag": "--instrumentation-schema",
     "env_var": "HARDCHARGER_INSTRUMENTATION_SCHEMA",
     "description": "Schema of the instrumentation tables (empty when instrumentation is off)."
+  },
+  {
+    "name": "hardcharger.local_cluster",
+    "scope": "STARTUP",
+    "input_type": "INTEGER",
+    "default_value": "0",
+    "cli_flag": "--local-cluster",
+    "env_var": "HARDCHARGER_LOCAL_CLUSTER",
+    "description": "Nodes of the cluster this server runs on this machine for trying distributed queries (0: off). Restart required."
+  },
+  {
+    "name": "hardcharger.local_cluster_directory",
+    "scope": "STARTUP",
+    "input_type": "VARCHAR",
+    "default_value": "",
+    "cli_flag": "--local-cluster-directory",
+    "env_var": "HARDCHARGER_LOCAL_CLUSTER_DIRECTORY",
+    "description": "Where the local cluster keeps its certificates, workers' files and sample data (empty when off)."
   },
   {
     "name": "hardcharger.log_catalog",

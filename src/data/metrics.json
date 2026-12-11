@@ -30,7 +30,7 @@
   {
     "name": "hardcharger_duckdb_memory_usage_bytes",
     "type": "gauge",
-    "help": "Memory DuckDB's buffer manager holds.",
+    "help": "Bytes charged to DuckDB's buffer pool, including pending reservations.",
     "labels": []
   },
   {

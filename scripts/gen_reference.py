@@ -163,16 +163,26 @@ def settings(server: Server) -> str:
 
 
 def functions(server: Server) -> str:
-    rows = server.query_json(
-        "SELECT DISTINCT function_name AS name, function_type AS type, return_type "
-        "FROM duckdb_functions() WHERE function_name ILIKE 'hardcharger%' ORDER BY type, name")
+    rows = server.query_json(sql=(
+        "SELECT name, type, return_type, string_agg(signature, ' / ' ORDER BY signature) AS signatures FROM ("
+        "SELECT DISTINCT function_name AS name, function_type AS type, return_type, "
+        "'(' || coalesce(array_to_string(parameter_types, ', '), '') || ')' AS signature FROM duckdb_functions() "
+        "WHERE function_name ILIKE 'hardcharger%') GROUP BY ALL ORDER BY type, name, return_type"))
     if not rows:
         sys.exit("duckdb_functions() lists no hardcharger functions")
+    # Binding a worker action can start or stop a process. Exchange and query
+    # functions have result columns determined by their input or runtime state.
+    signature_only = {
+        "hardcharger_cluster_exchange_run", "hardcharger_cluster_fragments", "hardcharger_cluster_query",
+        "hardcharger_cluster_stage", "hardcharger_exchange_scan", "hardcharger_exchange_stage_spec",
+        "hardcharger_local_cluster_sample", "hardcharger_local_cluster_start", "hardcharger_local_cluster_stop",
+    }
     for row in rows:
-        if row["type"] == "table":
+        name = row["name"]
+        if row["type"] == "table" and name not in signature_only:
             row["columns"] = server.query_json(
-                f"SELECT column_name AS name, column_type AS type FROM (DESCRIBE SELECT * FROM {row['name']}())")
-    return json.dumps(rows, indent=2) + "\n"
+                sql=f"SELECT column_name AS name, column_type AS type FROM (DESCRIBE SELECT * FROM {name}())")
+    return json.dumps(obj=rows, indent=2) + "\n"
 
 
 def metrics(bin_dir: pathlib.Path) -> str:
@@ -248,14 +258,17 @@ def generate(out: pathlib.Path) -> None:
             indent=2,
         ) + "\n"
         files["src/data/settings.json"] = settings(server)
-        files["src/data/functions.json"] = functions(server)
         files["src/data/cli-dot-commands.txt"] = cli_dot_commands(server)
+    with Server(bin_dir, "--database", "reference.db", "--local-cluster", "2", "--enable-instrumentation", "--enable-metrics", "--metrics-port", "0") as cluster:
+        files["src/data/functions.json"] = functions(server=cluster)
     files["src/data/metrics.json"] = metrics(bin_dir)
     files["src/data/cli-help.txt"] = cli_help(bin_dir)
     files["src/content/docs/reference/release-notes.md"] = vendored(
         hc_src / "CHANGELOG.md", "Release notes",
         "Every Hardcharger release and what changed, from the server's CHANGELOG.",
-        "gizmodata/hardcharger CHANGELOG.md")
+        "gizmodata/hardcharger CHANGELOG.md").replace(
+            "https://github.com/gizmodata/hardcharger/blob/main/docs/distributed.md",
+            "/guides/distributed/")
     files["src/content/docs/reference/chargewire-protocol.md"] = vendored(
         chargewire_src / "spec" / "chargewire.md", "Chargewire protocol",
         "The Chargewire protocol specification, version 1: SQL over HTTP with Arrow IPC results.",

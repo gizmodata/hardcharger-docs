@@ -129,6 +129,7 @@ export default defineConfig({
 								{ label: 'Statement control', slug: 'guides/statement-control' },
 								{ label: 'Instrumentation and audit log', slug: 'guides/instrumentation-and-audit' },
 								{ label: 'Prometheus metrics', slug: 'guides/metrics' },
+								{ label: 'Distributed query', slug: 'guides/distributed' },
 								{ label: 'Docker and Kubernetes', slug: 'guides/docker-and-kubernetes' },
 								{ label: 'Behind a load balancer', slug: 'guides/load-balancers' },
 								{ label: 'Raspberry Pi', slug: 'guides/raspberry-pi' },

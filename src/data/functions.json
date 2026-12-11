@@ -1,88 +1,171 @@
 [
   {
+    "name": "hardcharger_ndv_sketch",
+    "type": "aggregate",
+    "return_type": "BLOB",
+    "signatures": "(UBIGINT)"
+  },
+  {
+    "name": "hardcharger_ndv_union",
+    "type": "aggregate",
+    "return_type": "BLOB",
+    "signatures": "(BLOB)"
+  },
+  {
+    "name": "hardcharger_runtime_filter_build",
+    "type": "aggregate",
+    "return_type": "BLOB",
+    "signatures": "(UBIGINT, BIGINT)"
+  },
+  {
+    "name": "hardcharger_runtime_filter_merge",
+    "type": "aggregate",
+    "return_type": "BLOB",
+    "signatures": "(BLOB)"
+  },
+  {
     "name": "HARDCHARGER_ACTIVE_ROLE",
     "type": "scalar",
-    "return_type": "VARCHAR"
+    "return_type": "VARCHAR",
+    "signatures": "()"
+  },
+  {
+    "name": "HARDCHARGER_CLUSTER_NODE",
+    "type": "scalar",
+    "return_type": "VARCHAR",
+    "signatures": "()"
+  },
+  {
+    "name": "HARDCHARGER_CLUSTER_RANK",
+    "type": "scalar",
+    "return_type": "BIGINT",
+    "signatures": "()"
+  },
+  {
+    "name": "HARDCHARGER_CLUSTER_SIZE",
+    "type": "scalar",
+    "return_type": "BIGINT",
+    "signatures": "()"
   },
   {
     "name": "HARDCHARGER_CURRENT_CLUSTER",
     "type": "scalar",
-    "return_type": "VARCHAR"
+    "return_type": "VARCHAR",
+    "signatures": "()"
   },
   {
     "name": "HARDCHARGER_CURRENT_INSTANCE",
     "type": "scalar",
-    "return_type": "VARCHAR"
+    "return_type": "VARCHAR",
+    "signatures": "()"
   },
   {
     "name": "HARDCHARGER_CURRENT_SESSION",
     "type": "scalar",
-    "return_type": "VARCHAR"
+    "return_type": "VARCHAR",
+    "signatures": "()"
   },
   {
     "name": "HARDCHARGER_INSTRUMENTATION_CATALOG",
     "type": "scalar",
-    "return_type": "VARCHAR"
+    "return_type": "VARCHAR",
+    "signatures": "()"
   },
   {
     "name": "HARDCHARGER_INSTRUMENTATION_ENABLED",
     "type": "scalar",
-    "return_type": "BOOLEAN"
+    "return_type": "BOOLEAN",
+    "signatures": "()"
   },
   {
     "name": "HARDCHARGER_INSTRUMENTATION_SCHEMA",
     "type": "scalar",
-    "return_type": "VARCHAR"
+    "return_type": "VARCHAR",
+    "signatures": "()"
   },
   {
     "name": "HARDCHARGER_IS_FULL_ADMIN",
     "type": "scalar",
-    "return_type": "BOOLEAN"
+    "return_type": "BOOLEAN",
+    "signatures": "()"
   },
   {
     "name": "HARDCHARGER_IS_SYSTEM_ADMIN",
     "type": "scalar",
-    "return_type": "BOOLEAN"
+    "return_type": "BOOLEAN",
+    "signatures": "()"
   },
   {
     "name": "HARDCHARGER_ROLE",
     "type": "scalar",
-    "return_type": "VARCHAR"
+    "return_type": "VARCHAR",
+    "signatures": "()"
   },
   {
     "name": "HARDCHARGER_USER",
     "type": "scalar",
-    "return_type": "VARCHAR"
+    "return_type": "VARCHAR",
+    "signatures": "()"
   },
   {
     "name": "HARDCHARGER_VERSION",
     "type": "scalar",
-    "return_type": "VARCHAR"
+    "return_type": "VARCHAR",
+    "signatures": "()"
   },
   {
     "name": "hardcharger_cancel",
     "type": "scalar",
-    "return_type": "BOOLEAN"
+    "return_type": "BOOLEAN",
+    "signatures": "(VARCHAR)"
   },
   {
     "name": "hardcharger_clear_login_lock",
     "type": "scalar",
-    "return_type": "BIGINT"
+    "return_type": "BIGINT",
+    "signatures": "(VARCHAR, VARCHAR)"
+  },
+  {
+    "name": "hardcharger_ndv_estimate",
+    "type": "scalar",
+    "return_type": "DOUBLE",
+    "signatures": "(BLOB)"
+  },
+  {
+    "name": "hardcharger_ndv_overlap",
+    "type": "scalar",
+    "return_type": "DOUBLE",
+    "signatures": "(BLOB, BLOB)"
   },
   {
     "name": "hardcharger_reset_session_setting",
     "type": "scalar",
-    "return_type": "BOOLEAN"
+    "return_type": "BOOLEAN",
+    "signatures": "(VARCHAR, VARCHAR)"
+  },
+  {
+    "name": "hardcharger_runtime_filter_contains",
+    "type": "scalar",
+    "return_type": "BOOLEAN",
+    "signatures": "(UBIGINT, UBIGINT)"
+  },
+  {
+    "name": "hardcharger_runtime_filter_keep",
+    "type": "scalar",
+    "return_type": "UBIGINT",
+    "signatures": "(BLOB)"
   },
   {
     "name": "hardcharger_set_session_setting",
     "type": "scalar",
-    "return_type": "BOOLEAN"
+    "return_type": "BOOLEAN",
+    "signatures": "(VARCHAR, VARCHAR, VARCHAR)"
   },
   {
     "name": "hardcharger_active_connections",
     "type": "table",
     "return_type": null,
+    "signatures": "()",
     "columns": [
       {
         "name": "session_id",
@@ -215,9 +298,450 @@
     ]
   },
   {
+    "name": "hardcharger_cluster_check",
+    "type": "table",
+    "return_type": null,
+    "signatures": "()",
+    "columns": [
+      {
+        "name": "kind",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "name",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "status",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "detail",
+        "type": "VARCHAR"
+      }
+    ]
+  },
+  {
+    "name": "hardcharger_cluster_exchange_endpoint",
+    "type": "table",
+    "return_type": null,
+    "signatures": "()",
+    "columns": [
+      {
+        "name": "node",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "endpoint",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "frames_sent",
+        "type": "BIGINT"
+      },
+      {
+        "name": "bytes_sent",
+        "type": "BIGINT"
+      },
+      {
+        "name": "frames_received",
+        "type": "BIGINT"
+      },
+      {
+        "name": "bytes_received",
+        "type": "BIGINT"
+      },
+      {
+        "name": "heartbeats_sent",
+        "type": "BIGINT"
+      },
+      {
+        "name": "heartbeats_received",
+        "type": "BIGINT"
+      },
+      {
+        "name": "refused_frames",
+        "type": "BIGINT"
+      },
+      {
+        "name": "dropped_frames",
+        "type": "BIGINT"
+      },
+      {
+        "name": "connections",
+        "type": "BIGINT"
+      },
+      {
+        "name": "lost_connections",
+        "type": "BIGINT"
+      },
+      {
+        "name": "stages",
+        "type": "BIGINT"
+      },
+      {
+        "name": "stages_released_by_lease",
+        "type": "BIGINT"
+      },
+      {
+        "name": "sessions_ended_by_lease",
+        "type": "BIGINT"
+      },
+      {
+        "name": "stage_specs_posted",
+        "type": "BIGINT"
+      }
+    ]
+  },
+  {
+    "name": "hardcharger_cluster_exchange_run",
+    "type": "table",
+    "return_type": null,
+    "signatures": "(VARCHAR, VARCHAR, VARCHAR)"
+  },
+  {
+    "name": "hardcharger_cluster_fragments",
+    "type": "table",
+    "return_type": null,
+    "signatures": "(VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR)"
+  },
+  {
+    "name": "hardcharger_cluster_live_queries",
+    "type": "table",
+    "return_type": null,
+    "signatures": "()",
+    "columns": [
+      {
+        "name": "node_name",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "node_url",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "node_error",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "execution_id",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "statement_id",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "session_id",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "username",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "query_tag",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "sql_text",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "status",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "error_message",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "cancel_reason",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "rows_fetched",
+        "type": "BIGINT"
+      },
+      {
+        "name": "execution_start_time",
+        "type": "TIMESTAMP WITH TIME ZONE"
+      },
+      {
+        "name": "execution_end_time",
+        "type": "TIMESTAMP WITH TIME ZONE"
+      },
+      {
+        "name": "enqueue_time",
+        "type": "TIMESTAMP WITH TIME ZONE"
+      },
+      {
+        "name": "fetch_start_time",
+        "type": "TIMESTAMP WITH TIME ZONE"
+      },
+      {
+        "name": "fetch_end_time",
+        "type": "TIMESTAMP WITH TIME ZONE"
+      },
+      {
+        "name": "cursor_close_time",
+        "type": "TIMESTAMP WITH TIME ZONE"
+      },
+      {
+        "name": "distribution",
+        "type": "VARCHAR"
+      }
+    ]
+  },
+  {
+    "name": "hardcharger_cluster_members",
+    "type": "table",
+    "return_type": null,
+    "signatures": "()",
+    "columns": [
+      {
+        "name": "cluster_id",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "instance_id",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "node_name",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "url",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "role",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "state",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "this_node",
+        "type": "BOOLEAN"
+      },
+      {
+        "name": "alive",
+        "type": "BOOLEAN"
+      },
+      {
+        "name": "source",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "hardcharger_version",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "duckdb_version",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "hostname",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "started_at",
+        "type": "TIMESTAMP WITH TIME ZONE"
+      },
+      {
+        "name": "heartbeat_at",
+        "type": "TIMESTAMP WITH TIME ZONE"
+      },
+      {
+        "name": "heartbeat_age_seconds",
+        "type": "DOUBLE"
+      },
+      {
+        "name": "threads",
+        "type": "INTEGER"
+      },
+      {
+        "name": "memory_limit_bytes",
+        "type": "BIGINT"
+      },
+      {
+        "name": "fragment_slots",
+        "type": "INTEGER"
+      },
+      {
+        "name": "running_fragments",
+        "type": "INTEGER"
+      },
+      {
+        "name": "error",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "client_url",
+        "type": "VARCHAR"
+      }
+    ]
+  },
+  {
+    "name": "hardcharger_cluster_objects",
+    "type": "table",
+    "return_type": null,
+    "signatures": "()",
+    "columns": [
+      {
+        "name": "seq",
+        "type": "BIGINT"
+      },
+      {
+        "name": "kind",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "name",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "created_by",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "origin_node",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "origin_instance",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "created_at",
+        "type": "TIMESTAMP WITH TIME ZONE"
+      },
+      {
+        "name": "applied",
+        "type": "BOOLEAN"
+      },
+      {
+        "name": "error",
+        "type": "VARCHAR"
+      }
+    ]
+  },
+  {
+    "name": "hardcharger_cluster_query",
+    "type": "table",
+    "return_type": null,
+    "signatures": "(VARCHAR)"
+  },
+  {
+    "name": "hardcharger_cluster_sessions",
+    "type": "table",
+    "return_type": null,
+    "signatures": "()",
+    "columns": [
+      {
+        "name": "node_name",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "node_url",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "node_error",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "session_id",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "username",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "role",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "auth_method",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "start_time",
+        "type": "TIMESTAMP WITH TIME ZONE"
+      },
+      {
+        "name": "running",
+        "type": "BOOLEAN"
+      },
+      {
+        "name": "is_current",
+        "type": "BOOLEAN"
+      },
+      {
+        "name": "client_ip",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "client_is_local",
+        "type": "BOOLEAN"
+      },
+      {
+        "name": "system_admin",
+        "type": "BOOLEAN"
+      }
+    ]
+  },
+  {
+    "name": "hardcharger_cluster_stage",
+    "type": "table",
+    "return_type": null,
+    "signatures": "(VARCHAR, VARCHAR)"
+  },
+  {
+    "name": "hardcharger_cluster_stages",
+    "type": "table",
+    "return_type": null,
+    "signatures": "()",
+    "columns": [
+      {
+        "name": "id",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "principal",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "rows",
+        "type": "BIGINT"
+      },
+      {
+        "name": "bytes",
+        "type": "BIGINT"
+      },
+      {
+        "name": "declared_only",
+        "type": "BOOLEAN"
+      },
+      {
+        "name": "spilled",
+        "type": "BOOLEAN"
+      },
+      {
+        "name": "created_at",
+        "type": "TIMESTAMP WITH TIME ZONE"
+      }
+    ]
+  },
+  {
     "name": "hardcharger_effective_privileges",
     "type": "table",
     "return_type": null,
+    "signatures": "(VARCHAR)",
     "columns": [
       {
         "name": "user_name",
@@ -258,9 +782,22 @@
     ]
   },
   {
+    "name": "hardcharger_exchange_scan",
+    "type": "table",
+    "return_type": null,
+    "signatures": "(VARCHAR, BIGINT) / (VARCHAR, BIGINT, BIGINT)"
+  },
+  {
+    "name": "hardcharger_exchange_stage_spec",
+    "type": "table",
+    "return_type": null,
+    "signatures": "(VARCHAR)"
+  },
+  {
     "name": "hardcharger_grants",
     "type": "table",
     "return_type": null,
+    "signatures": "()",
     "columns": [
       {
         "name": "grantee",
@@ -312,6 +849,7 @@
     "name": "hardcharger_live_queries",
     "type": "table",
     "return_type": null,
+    "signatures": "()",
     "columns": [
       {
         "name": "execution_id",
@@ -376,13 +914,84 @@
       {
         "name": "cursor_close_time",
         "type": "TIMESTAMP WITH TIME ZONE"
+      },
+      {
+        "name": "distribution",
+        "type": "VARCHAR"
       }
     ]
+  },
+  {
+    "name": "hardcharger_local_cluster",
+    "type": "table",
+    "return_type": null,
+    "signatures": "()",
+    "columns": [
+      {
+        "name": "node_name",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "role",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "state",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "pid",
+        "type": "BIGINT"
+      },
+      {
+        "name": "client_port",
+        "type": "BIGINT"
+      },
+      {
+        "name": "cluster_port",
+        "type": "BIGINT"
+      },
+      {
+        "name": "restarts",
+        "type": "BIGINT"
+      },
+      {
+        "name": "exit_code",
+        "type": "BIGINT"
+      },
+      {
+        "name": "started_at",
+        "type": "TIMESTAMP WITH TIME ZONE"
+      },
+      {
+        "name": "log_file",
+        "type": "VARCHAR"
+      }
+    ]
+  },
+  {
+    "name": "hardcharger_local_cluster_sample",
+    "type": "table",
+    "return_type": null,
+    "signatures": "(VARCHAR)"
+  },
+  {
+    "name": "hardcharger_local_cluster_start",
+    "type": "table",
+    "return_type": null,
+    "signatures": "(VARCHAR)"
+  },
+  {
+    "name": "hardcharger_local_cluster_stop",
+    "type": "table",
+    "return_type": null,
+    "signatures": "(VARCHAR, VARCHAR)"
   },
   {
     "name": "hardcharger_login_locks",
     "type": "table",
     "return_type": null,
+    "signatures": "()",
     "columns": [
       {
         "name": "scope",
@@ -426,6 +1035,7 @@
     "name": "hardcharger_metrics",
     "type": "table",
     "return_type": null,
+    "signatures": "()",
     "columns": [
       {
         "name": "name",
@@ -445,6 +1055,7 @@
     "name": "hardcharger_monitor_info",
     "type": "table",
     "return_type": null,
+    "signatures": "()",
     "columns": [
       {
         "name": "instrumentation_enabled",
@@ -493,6 +1104,14 @@
       {
         "name": "history_failed",
         "type": "UBIGINT"
+      },
+      {
+        "name": "cluster_id",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "cluster_node",
+        "type": "VARCHAR"
       }
     ]
   },
@@ -500,6 +1119,7 @@
     "name": "hardcharger_policies",
     "type": "table",
     "return_type": null,
+    "signatures": "()",
     "columns": [
       {
         "name": "name",
@@ -551,6 +1171,7 @@
     "name": "hardcharger_role_members",
     "type": "table",
     "return_type": null,
+    "signatures": "()",
     "columns": [
       {
         "name": "role",
@@ -586,6 +1207,7 @@
     "name": "hardcharger_roles",
     "type": "table",
     "return_type": null,
+    "signatures": "()",
     "columns": [
       {
         "name": "name",
@@ -609,6 +1231,7 @@
     "name": "hardcharger_server_info",
     "type": "table",
     "return_type": null,
+    "signatures": "()",
     "columns": [
       {
         "name": "hardcharger_version",
@@ -761,6 +1384,22 @@
       {
         "name": "instrumentation_failed",
         "type": "BIGINT"
+      },
+      {
+        "name": "rbac_store_schema_version",
+        "type": "VARCHAR"
+      },
+      {
+        "name": "rbac_store_data_version",
+        "type": "BIGINT"
+      },
+      {
+        "name": "rbac_loaded_data_version",
+        "type": "BIGINT"
+      },
+      {
+        "name": "instrumentation_store_schema_version",
+        "type": "VARCHAR"
       }
     ]
   },
@@ -768,6 +1407,7 @@
     "name": "hardcharger_server_settings",
     "type": "table",
     "return_type": null,
+    "signatures": "()",
     "columns": [
       {
         "name": "name",
@@ -819,6 +1459,7 @@
     "name": "hardcharger_session_settings",
     "type": "table",
     "return_type": null,
+    "signatures": "(VARCHAR)",
     "columns": [
       {
         "name": "name",
@@ -870,6 +1511,7 @@
     "name": "hardcharger_sessions",
     "type": "table",
     "return_type": null,
+    "signatures": "()",
     "columns": [
       {
         "name": "session_id",
@@ -917,6 +1559,7 @@
     "name": "hardcharger_settings",
     "type": "table",
     "return_type": null,
+    "signatures": "()",
     "columns": [
       {
         "name": "name",
@@ -968,6 +1611,7 @@
     "name": "hardcharger_users",
     "type": "table",
     "return_type": null,
+    "signatures": "()",
     "columns": [
       {
         "name": "name",

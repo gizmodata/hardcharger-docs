@@ -34,7 +34,7 @@ Besides the options below, the server takes these command-line actions, which ru
 | `--verify-audit-log FILE [--verify-audit-log-partial]` | Check an [audit log](/guides/instrumentation-and-audit/#the-audit-log)'s hash chain |
 | `--verify-credentials` | Decide a credential read from stdin as the token endpoint would, [writing nothing](/guides/access-control/#checking-a-credential-without-the-server); exit 0 verified, 1 refused, 2 bad input, 3 undecided |
 
-116 options in 15 groups: [Listener](#listener) · [TLS](#tls) · [Database](#database) · [Authentication](#authentication) · [Browser sign-in](#browser-sign-in) · [Sessions](#sessions) · [Statements](#statements) · [Access control](#access-control) · [Statement queue](#statement-queue) · [Guards](#guards) · [Cluster](#cluster) · [Operations](#operations) · [Instrumentation](#instrumentation) · [Catalog logging](#catalog-logging) · [Metrics](#metrics).
+146 options in 15 groups: [Listener](#listener) · [TLS](#tls) · [Database](#database) · [Authentication](#authentication) · [Browser sign-in](#browser-sign-in) · [Sessions](#sessions) · [Statements](#statements) · [Access control](#access-control) · [Statement queue](#statement-queue) · [Guards](#guards) · [Cluster](#cluster) · [Operations](#operations) · [Instrumentation](#instrumentation) · [Catalog logging](#catalog-logging) · [Metrics](#metrics).
 
 ## Listener
 
@@ -548,6 +548,18 @@ JWKS of the identity provider whose ID tokens sign users in.
 | Type | string |
 | Default | `(empty)` |
 
+### `token_issuer_ca_file`
+
+PEM file of CA certificates trusted, in addition to the system's, for the HTTPS calls to the identity provider (OpenID discovery, JWKS, the OAuth token endpoint) and nothing else: a provider whose certificate a private CA issued.
+
+| | |
+|---|---|
+| Flag | `--token-issuer-ca-file <value>` |
+| Environment | `HARDCHARGER_TOKEN_ISSUER_CA_FILE` |
+| YAML | `token_issuer_ca_file: …` |
+| Type | string |
+| Default | `(empty)` |
+
 ### `token_auto_provision_users`
 
 Under access control, a verified sign-in token from token_auto_provision_issuer whose user the store lacks creates it on first sign-in (no password, no grants; the token's role in its provisioned_role attribute, readonly staying readonly); admin tokens and existing users (a disabled one stays disabled) are unchanged.
@@ -976,6 +988,18 @@ The longest one access-control store round trip may take, from 1 to 300: a store
 | Type | integer |
 | Default | `10` |
 
+### `rbac_store_startup_timeout_seconds`
+
+At startup, how long to keep trying to open the access-control store when it can't be reached yet (PostgreSQL still starting, a failover, a refused or timed-out connection, too many connections), from 0 to 3600: the server waits 0.5 s, 1 s, 2 s and so on, up to 10 s, between attempts and logs each, then exits with the last error. Errors a retry can't fix (a wrong password, a missing database, a bad connection string) end startup at once. Only startup waits: a statement that needs the store still fails after rbac_store_timeout_seconds. 0: one attempt.
+
+| | |
+|---|---|
+| Flag | `--rbac-store-startup-timeout-seconds <n>` |
+| Environment | `HARDCHARGER_RBAC_STORE_STARTUP_TIMEOUT_SECONDS` |
+| YAML | `rbac_store_startup_timeout_seconds: …` |
+| Type | integer |
+| Default | `60` |
+
 ### `rbac_max_snapshot_age_seconds`
 
 While the store does not answer, sign-ins and statements go on with the last users, roles and grants it gave (a warning is logged, and hardcharger_rbac_snapshot_age_seconds says how old they are); past this many seconds every principal but the administrator is refused until it answers again (fail closed). 0: no limit (stay available)
@@ -1113,6 +1137,342 @@ UUID shared by the replicas of one cluster.
 | YAML | `cluster_id: …` |
 | Type | string |
 | Default | `(empty)` |
+
+### `cluster_enabled`
+
+Enable the configured cluster listener and membership; false keeps cluster settings dormant (restart required)
+
+| | |
+|---|---|
+| Flag | `--cluster-enabled` |
+| Environment | `HARDCHARGER_CLUSTER_ENABLED` |
+| YAML | `cluster_enabled: …` |
+| Type | boolean |
+| Default | `true` |
+
+### `cluster_node_name`
+
+This node's stable name in the cluster, as its node certificate names it (empty: the host name)
+
+| | |
+|---|---|
+| Flag | `--cluster-node-name <value>` |
+| Environment | `HARDCHARGER_CLUSTER_NODE_NAME` |
+| YAML | `cluster_node_name: …` |
+| Type | string |
+| Default | `(empty)` |
+
+### `cluster_port`
+
+Port of the node-to-node listener, through which the cluster's nodes see each other (0: none)
+
+| | |
+|---|---|
+| Flag | `--cluster-port <n>` |
+| Environment | `HARDCHARGER_CLUSTER_PORT` |
+| YAML | `cluster_port: …` |
+| Type | integer |
+| Default | `0` |
+
+### `cluster_advertise_url`
+
+The URL peers reach this node's cluster port at (empty: https://&lt;host name&gt;:&lt;cluster_port&gt;)
+
+| | |
+|---|---|
+| Flag | `--cluster-advertise-url <value>` |
+| Environment | `HARDCHARGER_CLUSTER_ADVERTISE_URL` |
+| YAML | `cluster_advertise_url: …` |
+| Type | string |
+| Default | `(empty)` |
+
+### `cluster_client_url`
+
+The base URL clients reach this node's client port at (https://host:port/chargewire): a client that asks reads this node's share of a distributed scan straight from it (empty: through the coordinator)
+
+| | |
+|---|---|
+| Flag | `--cluster-client-url <value>` |
+| Environment | `HARDCHARGER_CLUSTER_CLIENT_URL` |
+| YAML | `cluster_client_url: …` |
+| Type | string |
+| Default | `(empty)` |
+
+### `cluster_ca_cert`
+
+CA (PEM) every node certificate chains to; the cluster port accepts nothing else.
+
+| | |
+|---|---|
+| Flag | `--cluster-ca-cert <value>` |
+| Environment | `HARDCHARGER_CLUSTER_CA_CERT` |
+| YAML | `cluster_ca_cert: …` |
+| Type | string |
+| Default | `(empty)` |
+
+### `cluster_cert`
+
+This node's certificate chain (PEM), with the SAN URI hardcharger://&lt;cluster_id&gt;/&lt;node name&gt;.
+
+| | |
+|---|---|
+| Flag | `--cluster-cert <value>` |
+| Environment | `HARDCHARGER_CLUSTER_CERT` |
+| YAML | `cluster_cert: …` |
+| Type | string |
+| Default | `(empty)` |
+
+### `cluster_key`
+
+This node's private key (PEM)
+
+| | |
+|---|---|
+| Flag | `--cluster-key <value>` |
+| Environment | `HARDCHARGER_CLUSTER_KEY` |
+| YAML | `cluster_key: …` |
+| Type | string |
+| Default | `(empty)` |
+
+### `cluster_identity_source`
+
+Where a node certificate carries the node's identity: san_uri (hardcharger://&lt;cluster_id&gt;/&lt;node&gt;) or subject_cn (the node's name as the certificate's CN)
+
+| | |
+|---|---|
+| Flag | `--cluster-identity-source <value>` |
+| Environment | `HARDCHARGER_CLUSTER_IDENTITY_SOURCE` |
+| YAML | `cluster_identity_source: …` |
+| Type | string |
+| Default | `san_uri` |
+
+### `cluster_crl_file`
+
+PEM CRLs for node certificates, reloaded when the file changes (empty: none)
+
+| | |
+|---|---|
+| Flag | `--cluster-crl-file <value>` |
+| Environment | `HARDCHARGER_CLUSTER_CRL_FILE` |
+| YAML | `cluster_crl_file: …` |
+| Type | string |
+| Default | `(empty)` |
+
+### `cluster_insecure_peers`
+
+Development only: a plaintext cluster port, nodes trusted on the shared secret_key alone.
+
+| | |
+|---|---|
+| Flag | `--cluster-insecure-peers` |
+| Environment | `HARDCHARGER_CLUSTER_INSECURE_PEERS` |
+| YAML | `cluster_insecure_peers: …` |
+| Type | boolean |
+| Default | `false` |
+
+### `cluster_peers`
+
+The other nodes' cluster URLs (comma-separated), for a cluster without a PostgreSQL store.
+
+| | |
+|---|---|
+| Flag | `--cluster-peers <a,b,...>` |
+| Environment | `HARDCHARGER_CLUSTER_PEERS` |
+| YAML | `cluster_peers: …` |
+| Type | list |
+| Default | `(empty)` |
+
+### `local_cluster`
+
+Start a cluster of this many nodes on this machine for trying distributed queries: this server and N-1 workers it runs as child processes on 127.0.0.1, with a throwaway cluster CA (0: off; 2 to 8)
+
+| | |
+|---|---|
+| Flag | `--local-cluster <n>` |
+| Environment | `HARDCHARGER_LOCAL_CLUSTER` |
+| YAML | `local_cluster: …` |
+| Type | integer |
+| Default | `0` |
+
+### `local_cluster_directory`
+
+Where a local cluster keeps its certificates, workers' files and sample data (empty: &lt;database&gt;-local-cluster beside the database, or the temp directory for an in-memory database)
+
+| | |
+|---|---|
+| Flag | `--local-cluster-directory <value>` |
+| Environment | `HARDCHARGER_LOCAL_CLUSTER_DIRECTORY` |
+| YAML | `local_cluster_directory: …` |
+| Type | string |
+| Default | `(empty)` |
+
+### `cluster_role`
+
+What this node does for the cluster: coordinator (takes clients), worker (runs fragments) or both.
+
+| | |
+|---|---|
+| Flag | `--cluster-role <value>` |
+| Environment | `HARDCHARGER_CLUSTER_ROLE` |
+| YAML | `cluster_role: …` |
+| Type | string |
+| Default | `both` |
+
+### `cluster_heartbeat_seconds`
+
+How often a node records itself in the cluster and reads the others (1-60)
+
+| | |
+|---|---|
+| Flag | `--cluster-heartbeat-seconds <n>` |
+| Environment | `HARDCHARGER_CLUSTER_HEARTBEAT_SECONDS` |
+| YAML | `cluster_heartbeat_seconds: …` |
+| Type | integer |
+| Default | `2` |
+
+### `cluster_exchange_port`
+
+The port of this node's exchange connections (node-to-node rows of distributed statements, mutual TLS with the cluster's node certificates); 0: any free port, which the nodes tell each other.
+
+| | |
+|---|---|
+| Flag | `--cluster-exchange-port <n>` |
+| Environment | `HARDCHARGER_CLUSTER_EXCHANGE_PORT` |
+| YAML | `cluster_exchange_port: …` |
+| Type | integer |
+| Default | `0` |
+
+### `cluster_exchange_mode`
+
+How exchanged rows travel between nodes: direct (node-to-node connections on the exchange port), object_store (through cluster_exchange_location; nodes never connect to each other) or auto (object_store when a node can't reach another's exchange port)
+
+| | |
+|---|---|
+| Flag | `--cluster-exchange-mode <value>` |
+| Environment | `HARDCHARGER_CLUSTER_EXCHANGE_MODE` |
+| YAML | `cluster_exchange_mode: …` |
+| Type | string |
+| Default | `direct` |
+
+### `cluster_exchange_location`
+
+Where object_store exchanges write: an s3://, gs:// or azure:// URL prefix (the server's own DuckDB secrets give the credentials) or a local directory every node shares; the same on every node.
+
+| | |
+|---|---|
+| Flag | `--cluster-exchange-location <value>` |
+| Environment | `HARDCHARGER_CLUSTER_EXCHANGE_LOCATION` |
+| YAML | `cluster_exchange_location: …` |
+| Type | string |
+| Default | `(empty)` |
+
+### `cluster_exchange_object_wait_seconds`
+
+How long a consuming stage waits for the producing stage's output in object storage (1-86400)
+
+| | |
+|---|---|
+| Flag | `--cluster-exchange-object-wait-seconds <n>` |
+| Environment | `HARDCHARGER_CLUSTER_EXCHANGE_OBJECT_WAIT_SECONDS` |
+| YAML | `cluster_exchange_object_wait_seconds: …` |
+| Type | integer |
+| Default | `300` |
+
+### `cluster_exchange_object_retention_hours`
+
+Statement prefixes in cluster_exchange_location older than this are removed by the sweeper (1-8760)
+
+| | |
+|---|---|
+| Flag | `--cluster-exchange-object-retention-hours <n>` |
+| Environment | `HARDCHARGER_CLUSTER_EXCHANGE_OBJECT_RETENTION_HOURS` |
+| YAML | `cluster_exchange_object_retention_hours: …` |
+| Type | integer |
+| Default | `24` |
+
+### `cluster_distribution`
+
+Run a statement across the cluster's nodes when the planner can (auto), never (off), or fail one it can't (force); SET hardcharger.distribution changes it per session.
+
+| | |
+|---|---|
+| Flag | `--cluster-distribution <value>` |
+| Environment | `HARDCHARGER_CLUSTER_DISTRIBUTION` |
+| YAML | `cluster_distribution: …` |
+| Type | string |
+| Default | `auto` |
+
+### `cluster_spill_directory`
+
+Parent directory for private distributed stage/exchange spill files (empty: server scratch); SET GLOBAL hardcharger.cluster_spill_directory changes it while no stages are retained.
+
+| | |
+|---|---|
+| Flag | `--cluster-spill-directory <value>` |
+| Environment | `HARDCHARGER_CLUSTER_SPILL_DIRECTORY` |
+| YAML | `cluster_spill_directory: …` |
+| Type | string |
+| Default | `(empty)` |
+
+### `cluster_stage_memory_bytes`
+
+A cap on the staged rows a node holds for distributed statements; past it they spill to private Arrow files under cluster_spill_directory (0: no cap of their own: they live in the engine's buffer pool, under the memory limit, and DuckDB evicts them to its temp_directory)
+
+| | |
+|---|---|
+| Flag | `--cluster-stage-memory-bytes <n>` |
+| Environment | `HARDCHARGER_CLUSTER_STAGE_MEMORY_BYTES` |
+| YAML | `cluster_stage_memory_bytes: …` |
+| Type | integer |
+| Default | `0` |
+
+### `cluster_stream_idle_seconds`
+
+How long a node keeps a result stream another node reads without that node taking any of it (1-86400); a reader that is held back takes a little of each stream a quarter of that time apart, so only the stream of a reader that is gone is dropped.
+
+| | |
+|---|---|
+| Flag | `--cluster-stream-idle-seconds <n>` |
+| Environment | `HARDCHARGER_CLUSTER_STREAM_IDLE_SECONDS` |
+| YAML | `cluster_stream_idle_seconds: …` |
+| Type | integer |
+| Default | `60` |
+
+### `cluster_node_timeout_seconds`
+
+How long a node that other nodes wait for (its rows, its answer) may not answer on its cluster port, or send nothing on its exchange connections, before they give it up and the statement fails or runs its part elsewhere (2-3600); a node that computes for long still answers and is waited for.
+
+| | |
+|---|---|
+| Flag | `--cluster-node-timeout-seconds <n>` |
+| Environment | `HARDCHARGER_CLUSTER_NODE_TIMEOUT_SECONDS` |
+| YAML | `cluster_node_timeout_seconds: …` |
+| Type | integer |
+| Default | `30` |
+
+### `cluster_write_orphan_lease_seconds`
+
+The files the nodes wrote for a distributed INSERT or CREATE TABLE AS that never committed (its coordinator stopped) are removed from the lake once they are this old (2-31536000); a write that takes longer than half of it to write its files fails rather than commit.
+
+| | |
+|---|---|
+| Flag | `--cluster-write-orphan-lease-seconds <n>` |
+| Environment | `HARDCHARGER_CLUSTER_WRITE_ORPHAN_LEASE_SECONDS` |
+| YAML | `cluster_write_orphan_lease_seconds: …` |
+| Type | integer |
+| Default | `86400` |
+
+### `cluster_exchange_bloom_max_bytes`
+
+Maximum bytes per exchange Bloom filter (8192 to 67108864, rounded down to a power of two).
+
+| | |
+|---|---|
+| Flag | `--cluster-exchange-bloom-max-bytes <n>` |
+| Environment | `HARDCHARGER_CLUSTER_EXCHANGE_BLOOM_MAX_BYTES` |
+| YAML | `cluster_exchange_bloom_max_bytes: …` |
+| Type | integer |
+| Default | `67108864` |
 
 ## Operations
 

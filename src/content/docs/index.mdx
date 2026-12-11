@@ -29,7 +29,7 @@ import banner from '../../assets/banners/hardcharger-banner.svg';
 **Hardcharger™** puts [Hardcharger Engine 2.0](https://github.com/gizmodata/hardcharger-engine), GizmoData's
 performance fork of [DuckDB 2.0](https://duckdb.org), on the network. The engine is DuckDB,
 the DuckDB team's work, with targeted performance changes from GizmoData on top
-([what changed and what was measured](https://github.com/gizmodata/hardcharger-engine/blob/v2.0.1/docs/optimizations.md)).
+([what changed and what was measured](https://github.com/gizmodata/hardcharger-engine/blob/v2.0.4/docs/optimizations.md)).
 Clients connect over [Chargewire](/concepts/chargewire/), an open HTTP protocol that moves
 [Apache Arrow](https://arrow.apache.org) record batches straight from the engine to your
 application. It is the successor to GizmoSQL, rebuilt for DuckDB 2.0, and it is free:
@@ -52,6 +52,8 @@ no editions and no license keys.
   <LinkCard title="⚡ Chargewire in one page" description="Sessions, statements, streaming, partitions and resumable results." href="/concepts/chargewire/" />
   <LinkCard title="🔁 Coming from GizmoSQL" description="Every GizmoSQL name, mapped to its Hardcharger name." href="/get-started/coming-from-gizmosql/" />
 </CardGrid>
+
+Hardcharger 2.15 can distribute queries across nodes over shared data. [Try a local cluster or deploy your own](/guides/distributed/).
 
 ## 🏎️ Built for speed
 

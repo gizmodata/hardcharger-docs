@@ -39,6 +39,10 @@ say what, under **Changed**. Patch versions only fix things.
 
 </Steps>
 
+## Upgrading to 2.15.0
+
+Upgrade the server, CLI or container using the procedure above. A standalone server needs no cluster settings. For a local trial, start the server with `--local-cluster 3`. For a cluster on separate machines, deploy the same server version on each node and configure shared storage, membership and mutual TLS as described in [Distributed query](/guides/distributed/). The [release notes](/reference/release-notes/) list changes to admission, shared access control and instrumentation.
+
 ## Upgrading to 2.14.1
 
 2.14.1 changes no store format: 2.14.0 and 2.14.1 replicas can run side by side, and rolling back

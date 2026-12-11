@@ -7,6 +7,17 @@ the `hardcharger` Python package does. (2.1.1 below predates that rule: it fixed
 
 ## [Unreleased]
 
+## [2.15.0] - 2026-12-11
+
+### Added
+
+- Distributed query guide covering local clusters, deployment, planning, exchanges and writes.
+- Desktop cluster setup, SQL Monitor timelines and an executable three-node example.
+
+### Changed
+
+- Configuration, SQL, metrics, CLI and release notes generated from Hardcharger 2.15.0. The protocol reference follows Chargewire 2.7.1.
+
 ## [2.14.1] - 2026-12-01
 
 ### Changed

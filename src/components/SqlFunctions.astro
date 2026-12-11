@@ -16,13 +16,13 @@ for (const name of Object.keys(describe)) {
 }
 ---
 
-<h3 id="scalar-functions">Scalar functions</h3>
+<h3 id="scalar-functions">Scalar and aggregate functions</h3>
 <table>
 	<thead><tr><th>Function</th><th>Returns</th><th>Description</th></tr></thead>
 	<tbody>
-		{functions.filter((f) => f.type === 'scalar').map((f) => (
+		{functions.filter((f) => f.type === 'scalar' || f.type === 'aggregate').map((f) => (
 			<tr>
-				<td id={f.name.toLowerCase()}><code>{f.name}()</code></td>
+				<td id={f.name.toLowerCase()}><code>{f.signatures.split(' / ').map(s => f.name + s).join(' / ')}</code></td>
 				<td><code>{f.return_type}</code></td>
 				<td set:html={describe[f.name]} />
 			</tr>
@@ -33,15 +33,15 @@ for (const name of Object.keys(describe)) {
 <h3 id="table-functions">Table functions</h3>
 {functions.filter((f) => f.type === 'table').map((f) => (
 	<>
-		<h4 id={f.name}><code>{f.name}()</code></h4>
+		<h4 id={f.name}><code>{f.signatures.split(' / ').map(s => f.name + s).join(' / ')}</code></h4>
 		<p set:html={describe[f.name]} />
-		<table>
+		{f.columns && <table>
 			<thead><tr><th>Column</th><th>Type</th></tr></thead>
 			<tbody>
 				{(f as any).columns.map((c: { name: string; type: string }) => (
 					<tr><td><code>{c.name}</code></td><td><code>{c.type}</code></td></tr>
 				))}
 			</tbody>
-		</table>
+		</table>}
 	</>
 ))}

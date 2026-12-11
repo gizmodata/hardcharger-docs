@@ -147,3 +147,14 @@ On clusters whose nodes come and go (Karpenter, node auto-provisioning), mark th
 `karpenter.sh/do-not-disrupt: "true"` or give it a PodDisruptionBudget, or consolidation can
 evict a busy server mid-query.
 </Aside>
+
+
+## Install a distributed cluster with Helm
+
+The Hardcharger chart uses a StatefulSet and headless Service for node membership. Install a three-node cluster with the release chart:
+
+```bash
+helm install lake oci://ghcr.io/gizmodata/charts/hardcharger --version 2.15.0 --set cluster.nodes=3
+```
+
+Configure shared storage for the data each node queries. The [chart README](https://github.com/gizmodata/hardcharger/blob/v2.15.0/helm/hardcharger/README.md) documents credentials, persistent volumes, network access and upgrades. The [distributed query guide](/guides/distributed/) covers membership checks and explains how to read a distributed plan.

@@ -1329,3 +1329,9 @@ and row policies can test roles with
   short-lived, narrowed tokens.
 - [The audit log](/guides/instrumentation-and-audit/#the-audit-log): every decision, in a
   tamper-evident chain.
+
+## Starting with a shared PostgreSQL store
+
+When the access-control store is temporarily unavailable at startup, the server retries for [`rbac_store_startup_timeout_seconds`](/reference/configuration/#rbac_store_startup_timeout_seconds), 60 seconds by default. Set it to `0` for a single attempt. A permanent error such as an incorrect password ends startup immediately.
+
+An unrestricted administrator can compare `rbac_store_data_version` with `rbac_loaded_data_version` in `hardcharger_server_info()` to see whether this server has loaded the latest store changes. The same row reports the RBAC and instrumentation schema versions.

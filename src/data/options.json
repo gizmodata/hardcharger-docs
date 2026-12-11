@@ -431,6 +431,16 @@
       "description": "JWKS of the identity provider whose ID tokens sign users in"
     },
     {
+      "name": "token_issuer_ca_file",
+      "group": "Authentication",
+      "flag": "--token-issuer-ca-file",
+      "env": "HARDCHARGER_TOKEN_ISSUER_CA_FILE",
+      "yaml_key": "token_issuer_ca_file",
+      "type": "string",
+      "default": "",
+      "description": "PEM file of CA certificates trusted, in addition to the system's, for the HTTPS calls to the identity provider (OpenID discovery, JWKS, the OAuth token endpoint) and nothing else: a provider whose certificate a private CA issued"
+    },
+    {
       "name": "token_auto_provision_users",
       "group": "Authentication",
       "flag": "--token-auto-provision-users",
@@ -781,6 +791,16 @@
       "description": "the longest one access-control store round trip may take, from 1 to 300: a store that does not answer in time fails the statement that needed it (access control store unavailable: timed out after N s) and what it was doing is rolled back. For PostgreSQL it also sets libpq's connect_timeout, TCP keepalives, tcp_user_timeout and the session's statement_timeout, each unless the connection string sets it"
     },
     {
+      "name": "rbac_store_startup_timeout_seconds",
+      "group": "Access control",
+      "flag": "--rbac-store-startup-timeout-seconds",
+      "env": "HARDCHARGER_RBAC_STORE_STARTUP_TIMEOUT_SECONDS",
+      "yaml_key": "rbac_store_startup_timeout_seconds",
+      "type": "integer",
+      "default": "60",
+      "description": "at startup, how long to keep trying to open the access-control store when it can't be reached yet (PostgreSQL still starting, a failover, a refused or timed-out connection, too many connections), from 0 to 3600: the server waits 0.5 s, 1 s, 2 s and so on, up to 10 s, between attempts and logs each, then exits with the last error. Errors a retry can't fix (a wrong password, a missing database, a bad connection string) end startup at once. Only startup waits: a statement that needs the store still fails after rbac_store_timeout_seconds. 0: one attempt"
+    },
+    {
       "name": "rbac_max_snapshot_age_seconds",
       "group": "Access control",
       "flag": "--rbac-max-snapshot-age-seconds",
@@ -889,6 +909,286 @@
       "type": "string",
       "default": "",
       "description": "UUID shared by the replicas of one cluster"
+    },
+    {
+      "name": "cluster_enabled",
+      "group": "Cluster",
+      "flag": "--cluster-enabled",
+      "env": "HARDCHARGER_CLUSTER_ENABLED",
+      "yaml_key": "cluster_enabled",
+      "type": "boolean",
+      "default": "true",
+      "description": "enable the configured cluster listener and membership; false keeps cluster settings dormant (restart required)"
+    },
+    {
+      "name": "cluster_node_name",
+      "group": "Cluster",
+      "flag": "--cluster-node-name",
+      "env": "HARDCHARGER_CLUSTER_NODE_NAME",
+      "yaml_key": "cluster_node_name",
+      "type": "string",
+      "default": "",
+      "description": "this node's stable name in the cluster, as its node certificate names it (empty: the host name)"
+    },
+    {
+      "name": "cluster_port",
+      "group": "Cluster",
+      "flag": "--cluster-port",
+      "env": "HARDCHARGER_CLUSTER_PORT",
+      "yaml_key": "cluster_port",
+      "type": "integer",
+      "default": "0",
+      "description": "port of the node-to-node listener, through which the cluster's nodes see each other (0: none)"
+    },
+    {
+      "name": "cluster_advertise_url",
+      "group": "Cluster",
+      "flag": "--cluster-advertise-url",
+      "env": "HARDCHARGER_CLUSTER_ADVERTISE_URL",
+      "yaml_key": "cluster_advertise_url",
+      "type": "string",
+      "default": "",
+      "description": "the URL peers reach this node's cluster port at (empty: https://<host name>:<cluster_port>)"
+    },
+    {
+      "name": "cluster_client_url",
+      "group": "Cluster",
+      "flag": "--cluster-client-url",
+      "env": "HARDCHARGER_CLUSTER_CLIENT_URL",
+      "yaml_key": "cluster_client_url",
+      "type": "string",
+      "default": "",
+      "description": "the base URL clients reach this node's client port at (https://host:port/chargewire): a client that asks reads this node's share of a distributed scan straight from it (empty: through the coordinator)"
+    },
+    {
+      "name": "cluster_ca_cert",
+      "group": "Cluster",
+      "flag": "--cluster-ca-cert",
+      "env": "HARDCHARGER_CLUSTER_CA_CERT",
+      "yaml_key": "cluster_ca_cert",
+      "type": "string",
+      "default": "",
+      "description": "CA (PEM) every node certificate chains to; the cluster port accepts nothing else"
+    },
+    {
+      "name": "cluster_cert",
+      "group": "Cluster",
+      "flag": "--cluster-cert",
+      "env": "HARDCHARGER_CLUSTER_CERT",
+      "yaml_key": "cluster_cert",
+      "type": "string",
+      "default": "",
+      "description": "this node's certificate chain (PEM), with the SAN URI hardcharger://<cluster_id>/<node name>"
+    },
+    {
+      "name": "cluster_key",
+      "group": "Cluster",
+      "flag": "--cluster-key",
+      "env": "HARDCHARGER_CLUSTER_KEY",
+      "yaml_key": "cluster_key",
+      "type": "string",
+      "default": "",
+      "description": "this node's private key (PEM)"
+    },
+    {
+      "name": "cluster_identity_source",
+      "group": "Cluster",
+      "flag": "--cluster-identity-source",
+      "env": "HARDCHARGER_CLUSTER_IDENTITY_SOURCE",
+      "yaml_key": "cluster_identity_source",
+      "type": "string",
+      "default": "san_uri",
+      "description": "where a node certificate carries the node's identity: san_uri (hardcharger://<cluster_id>/<node>) or subject_cn (the node's name as the certificate's CN)"
+    },
+    {
+      "name": "cluster_crl_file",
+      "group": "Cluster",
+      "flag": "--cluster-crl-file",
+      "env": "HARDCHARGER_CLUSTER_CRL_FILE",
+      "yaml_key": "cluster_crl_file",
+      "type": "string",
+      "default": "",
+      "description": "PEM CRLs for node certificates, reloaded when the file changes (empty: none)"
+    },
+    {
+      "name": "cluster_insecure_peers",
+      "group": "Cluster",
+      "flag": "--cluster-insecure-peers",
+      "env": "HARDCHARGER_CLUSTER_INSECURE_PEERS",
+      "yaml_key": "cluster_insecure_peers",
+      "type": "boolean",
+      "default": "false",
+      "description": "development only: a plaintext cluster port, nodes trusted on the shared secret_key alone"
+    },
+    {
+      "name": "cluster_peers",
+      "group": "Cluster",
+      "flag": "--cluster-peers",
+      "env": "HARDCHARGER_CLUSTER_PEERS",
+      "yaml_key": "cluster_peers",
+      "type": "list",
+      "default": "",
+      "description": "the other nodes' cluster URLs (comma-separated), for a cluster without a PostgreSQL store"
+    },
+    {
+      "name": "local_cluster",
+      "group": "Cluster",
+      "flag": "--local-cluster",
+      "env": "HARDCHARGER_LOCAL_CLUSTER",
+      "yaml_key": "local_cluster",
+      "type": "integer",
+      "default": "0",
+      "description": "start a cluster of this many nodes on this machine for trying distributed queries: this server and N-1 workers it runs as child processes on 127.0.0.1, with a throwaway cluster CA (0: off; 2 to 8)"
+    },
+    {
+      "name": "local_cluster_directory",
+      "group": "Cluster",
+      "flag": "--local-cluster-directory",
+      "env": "HARDCHARGER_LOCAL_CLUSTER_DIRECTORY",
+      "yaml_key": "local_cluster_directory",
+      "type": "string",
+      "default": "",
+      "description": "where a local cluster keeps its certificates, workers' files and sample data (empty: <database>-local-cluster beside the database, or the temp directory for an in-memory database)"
+    },
+    {
+      "name": "cluster_role",
+      "group": "Cluster",
+      "flag": "--cluster-role",
+      "env": "HARDCHARGER_CLUSTER_ROLE",
+      "yaml_key": "cluster_role",
+      "type": "string",
+      "default": "both",
+      "description": "what this node does for the cluster: coordinator (takes clients), worker (runs fragments) or both"
+    },
+    {
+      "name": "cluster_heartbeat_seconds",
+      "group": "Cluster",
+      "flag": "--cluster-heartbeat-seconds",
+      "env": "HARDCHARGER_CLUSTER_HEARTBEAT_SECONDS",
+      "yaml_key": "cluster_heartbeat_seconds",
+      "type": "integer",
+      "default": "2",
+      "description": "how often a node records itself in the cluster and reads the others (1-60)"
+    },
+    {
+      "name": "cluster_exchange_port",
+      "group": "Cluster",
+      "flag": "--cluster-exchange-port",
+      "env": "HARDCHARGER_CLUSTER_EXCHANGE_PORT",
+      "yaml_key": "cluster_exchange_port",
+      "type": "integer",
+      "default": "0",
+      "description": "the port of this node's exchange connections (node-to-node rows of distributed statements, mutual TLS with the cluster's node certificates); 0: any free port, which the nodes tell each other"
+    },
+    {
+      "name": "cluster_exchange_mode",
+      "group": "Cluster",
+      "flag": "--cluster-exchange-mode",
+      "env": "HARDCHARGER_CLUSTER_EXCHANGE_MODE",
+      "yaml_key": "cluster_exchange_mode",
+      "type": "string",
+      "default": "direct",
+      "description": "how exchanged rows travel between nodes: direct (node-to-node connections on the exchange port), object_store (through cluster_exchange_location; nodes never connect to each other) or auto (object_store when a node can't reach another's exchange port)"
+    },
+    {
+      "name": "cluster_exchange_location",
+      "group": "Cluster",
+      "flag": "--cluster-exchange-location",
+      "env": "HARDCHARGER_CLUSTER_EXCHANGE_LOCATION",
+      "yaml_key": "cluster_exchange_location",
+      "type": "string",
+      "default": "",
+      "description": "where object_store exchanges write: an s3://, gs:// or azure:// URL prefix (the server's own DuckDB secrets give the credentials) or a local directory every node shares; the same on every node"
+    },
+    {
+      "name": "cluster_exchange_object_wait_seconds",
+      "group": "Cluster",
+      "flag": "--cluster-exchange-object-wait-seconds",
+      "env": "HARDCHARGER_CLUSTER_EXCHANGE_OBJECT_WAIT_SECONDS",
+      "yaml_key": "cluster_exchange_object_wait_seconds",
+      "type": "integer",
+      "default": "300",
+      "description": "how long a consuming stage waits for the producing stage's output in object storage (1-86400)"
+    },
+    {
+      "name": "cluster_exchange_object_retention_hours",
+      "group": "Cluster",
+      "flag": "--cluster-exchange-object-retention-hours",
+      "env": "HARDCHARGER_CLUSTER_EXCHANGE_OBJECT_RETENTION_HOURS",
+      "yaml_key": "cluster_exchange_object_retention_hours",
+      "type": "integer",
+      "default": "24",
+      "description": "statement prefixes in cluster_exchange_location older than this are removed by the sweeper (1-8760)"
+    },
+    {
+      "name": "cluster_distribution",
+      "group": "Cluster",
+      "flag": "--cluster-distribution",
+      "env": "HARDCHARGER_CLUSTER_DISTRIBUTION",
+      "yaml_key": "cluster_distribution",
+      "type": "string",
+      "default": "auto",
+      "description": "run a statement across the cluster's nodes when the planner can (auto), never (off), or fail one it can't (force); SET hardcharger.distribution changes it per session"
+    },
+    {
+      "name": "cluster_spill_directory",
+      "group": "Cluster",
+      "flag": "--cluster-spill-directory",
+      "env": "HARDCHARGER_CLUSTER_SPILL_DIRECTORY",
+      "yaml_key": "cluster_spill_directory",
+      "type": "string",
+      "default": "",
+      "description": "parent directory for private distributed stage/exchange spill files (empty: server scratch); SET GLOBAL hardcharger.cluster_spill_directory changes it while no stages are retained"
+    },
+    {
+      "name": "cluster_stage_memory_bytes",
+      "group": "Cluster",
+      "flag": "--cluster-stage-memory-bytes",
+      "env": "HARDCHARGER_CLUSTER_STAGE_MEMORY_BYTES",
+      "yaml_key": "cluster_stage_memory_bytes",
+      "type": "integer",
+      "default": "0",
+      "description": "a cap on the staged rows a node holds for distributed statements; past it they spill to private Arrow files under cluster_spill_directory (0: no cap of their own: they live in the engine's buffer pool, under the memory limit, and DuckDB evicts them to its temp_directory)"
+    },
+    {
+      "name": "cluster_stream_idle_seconds",
+      "group": "Cluster",
+      "flag": "--cluster-stream-idle-seconds",
+      "env": "HARDCHARGER_CLUSTER_STREAM_IDLE_SECONDS",
+      "yaml_key": "cluster_stream_idle_seconds",
+      "type": "integer",
+      "default": "60",
+      "description": "how long a node keeps a result stream another node reads without that node taking any of it (1-86400); a reader that is held back takes a little of each stream a quarter of that time apart, so only the stream of a reader that is gone is dropped"
+    },
+    {
+      "name": "cluster_node_timeout_seconds",
+      "group": "Cluster",
+      "flag": "--cluster-node-timeout-seconds",
+      "env": "HARDCHARGER_CLUSTER_NODE_TIMEOUT_SECONDS",
+      "yaml_key": "cluster_node_timeout_seconds",
+      "type": "integer",
+      "default": "30",
+      "description": "how long a node that other nodes wait for (its rows, its answer) may not answer on its cluster port, or send nothing on its exchange connections, before they give it up and the statement fails or runs its part elsewhere (2-3600); a node that computes for long still answers and is waited for"
+    },
+    {
+      "name": "cluster_write_orphan_lease_seconds",
+      "group": "Cluster",
+      "flag": "--cluster-write-orphan-lease-seconds",
+      "env": "HARDCHARGER_CLUSTER_WRITE_ORPHAN_LEASE_SECONDS",
+      "yaml_key": "cluster_write_orphan_lease_seconds",
+      "type": "integer",
+      "default": "86400",
+      "description": "the files the nodes wrote for a distributed INSERT or CREATE TABLE AS that never committed (its coordinator stopped) are removed from the lake once they are this old (2-31536000); a write that takes longer than half of it to write its files fails rather than commit"
+    },
+    {
+      "name": "cluster_exchange_bloom_max_bytes",
+      "group": "Cluster",
+      "flag": "--cluster-exchange-bloom-max-bytes",
+      "env": "HARDCHARGER_CLUSTER_EXCHANGE_BLOOM_MAX_BYTES",
+      "yaml_key": "cluster_exchange_bloom_max_bytes",
+      "type": "integer",
+      "default": "67108864",
+      "description": "Maximum bytes per exchange Bloom filter (8192 to 67108864, rounded down to a power of two)."
     },
     {
       "name": "log_level",

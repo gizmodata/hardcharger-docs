@@ -142,6 +142,8 @@ def configuration_page(options_json: str) -> str:
                 description += "."
             for raw, safe in (("<", "&lt;"), (">", "&gt;"), ("{", "\\{"), ("}", "\\}"), ("*", "\\*")):
                 description = description.replace(raw, safe)  # MDX: text, not markup
+            # Keep the illustrative endpoint as code so Markdown does not turn it into a link.
+            description = description.replace("https://host:port/chargewire", "`https://host:port/chargewire`")
             out += [f"### `{o['name']}`", "", description, "",
                     "| | |", "|---|---|",
                     f"| Flag | `{o['flag']}{value}` |",

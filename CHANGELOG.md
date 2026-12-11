@@ -7,6 +7,12 @@ the `hardcharger` Python package does. (2.1.1 below predates that rule: it fixed
 
 ## [Unreleased]
 
+## [2.15.0.post1] - 2026-12-11
+
+### Changed
+
+- The homepage highlights security and distributed SQL in the tagline and links its first two feature cards to the distributed query and role-based access control guides.
+
 ## [2.15.0] - 2026-12-11
 
 ### Added

@@ -129,7 +129,13 @@ client_address,through_proxy
 
 ## Kubernetes
 
-- **Service.** `sessionAffinity: ClientIP` on the Service gives each client one replica.
+- The [Hardcharger Helm chart](/guides/docker-and-kubernetes/#install-a-distributed-cluster-with-helm)
+  routes clients to pod 0 for a multi-node cluster. The headless Service
+  connects the nodes to each other.
+- If you manage your own replicas, `sessionAffinity: ClientIP` works only
+  while Kubernetes sees the same source IP for all connections in a session.
+  A proxy or changing client IP can send a later request to another replica,
+  where the session is unknown.
 - **ingress-nginx.** The same settings as annotations:
   `nginx.ingress.kubernetes.io/proxy-body-size: "0"`,
   `nginx.ingress.kubernetes.io/proxy-buffering: "off"`,

@@ -136,6 +136,14 @@ def configuration_page(options_json: str) -> str:
         out += [f"## {group}", ""]
         for o in options:
             value = {"boolean": "", "integer": " <n>", "list": " <a,b,...>"}.get(o["type"], " <value>")
+            env_name = o["env"]
+            yaml_value = "…"
+            kind = o["type"]
+            if o["name"] == "duckdb" and o.get("yaml_mapping") and o.get("repeatable"):
+                value = " <setting>=<value>"
+                env_name = o["env_prefix"] + "<SETTING>"
+                yaml_value = "{threads: 4}"
+                kind = "mapping or list of `setting=value` entries"
             default = o["default"] if o["default"] != "" else "(empty)"
             description = o["description"][0].upper() + o["description"][1:]
             if not description.endswith((".", ")")):
@@ -147,9 +155,9 @@ def configuration_page(options_json: str) -> str:
             out += [f"### `{o['name']}`", "", description, "",
                     "| | |", "|---|---|",
                     f"| Flag | `{o['flag']}{value}` |",
-                    f"| Environment | `{o['env']}` |",
-                    f"| YAML | `{o['yaml_key']}: …` |",
-                    f"| Type | {o['type']} |",
+                    f"| Environment | `{env_name}` |",
+                    f"| YAML | `{o['yaml_key']}: {yaml_value}` |",
+                    f"| Type | {kind} |",
                     f"| Default | `{default}` |", ""]
     template = (ROOT / "scripts" / "templates" / "configuration.mdx").read_text(encoding="utf-8")
     return template.replace("{{OPTIONS}}", "\n".join(out))

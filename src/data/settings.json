@@ -102,10 +102,10 @@
     "name": "hardcharger.race_max_rows",
     "scope": "SESSION",
     "input_type": "BIGINT",
-    "default_value": "2000000000",
+    "default_value": "1000000000",
     "cli_flag": null,
     "env_var": null,
-    "description": "A statement whose scans read more rows of their tables than this (whatever their filters keep) is planned across the cluster at once, with no race: one node can't win it (0: no bound)."
+    "description": "Above this estimated number of rows before scan filters, skip the race and compare distributed and single-node costs (0 disables the upper bound)."
   },
   {
     "name": "hardcharger.race_min_rows",
@@ -151,6 +151,15 @@
     "cli_flag": "--cluster-distribution",
     "env_var": "HARDCHARGER_CLUSTER_DISTRIBUTION",
     "description": "Run a statement across the cluster's nodes when the planner can (auto), never (off), or fail one it can't (force)."
+  },
+  {
+    "name": "hardcharger.distribution_admission_timeout",
+    "scope": "SESSION_OR_GLOBAL",
+    "input_type": "INTEGER",
+    "default_value": "300",
+    "cli_flag": "--cluster-distribution-admission-timeout",
+    "env_var": "HARDCHARGER_CLUSTER_DISTRIBUTION_ADMISSION_TIMEOUT",
+    "description": "Seconds a statement can wait for distributed capacity across all nodes and attempts (0: unlimited)."
   },
   {
     "name": "hardcharger.exchange_bloom_max_bytes",

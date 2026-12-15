@@ -7,6 +7,8 @@ the `hardcharger` Python package does. (2.1.1 below predates that rule: it fixed
 
 ## [Unreleased]
 
+## [2.15.1] - 2026-12-15
+
 ### Added
 
 - Linux Preview desktop installation, certificate trust and in-app updates
@@ -14,13 +16,21 @@ the `hardcharger` Python package does. (2.1.1 below predates that rule: it fixed
   server and CLI option for older x86-64 processors.
 - A Helm quickstart for three nodes sharing a DuckLake on PostgreSQL and MinIO.
 - Apache Ranger setup, policy checks, outage behavior and audit delivery.
+- DuckDB startup configuration in YAML, environment variables, flags, Desktop
+  and Helm, with a tested comparison of startup and live settings.
+- Examples for setting the worker wait limit and reading cluster capacity.
 
 ### Changed
 
 - Explain how to configure administrator-managed certificate trust on Linux.
 - Document the one-billion-row ceiling for racing local and distributed
   execution and how each node reserves capacity to recover lost work.
-- Explain the Helm quickstart volume check and how to reuse retained data.
+- Explain the Helm quickstart volume check, recovery of retained data,
+  per-pod settings and client routing to pod 0.
+- Document recovery on the final attempt, queue timing in SQL Monitor,
+  Ranger URL checks and compatibility changes in Hardcharger Engine 2.0.5.
+- Regenerate the configuration, SQL reference and release notes for
+  Hardcharger 2.15.1. The protocol reference remains on Chargewire 2.7.1.
 
 ## [2.15.0.post1] - 2026-12-11
 

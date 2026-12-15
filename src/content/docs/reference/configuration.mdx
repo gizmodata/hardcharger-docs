@@ -34,7 +34,7 @@ Besides the options below, the server takes these command-line actions, which ru
 | `--verify-audit-log FILE [--verify-audit-log-partial]` | Check an [audit log](/guides/instrumentation-and-audit/#the-audit-log)'s hash chain |
 | `--verify-credentials` | Decide a credential read from stdin as the token endpoint would, [writing nothing](/guides/access-control/#checking-a-credential-without-the-server); exit 0 verified, 1 refused, 2 bad input, 3 undecided |
 
-171 options in 16 groups: [Listener](#listener) · [TLS](#tls) · [Database](#database) · [Authentication](#authentication) · [Browser sign-in](#browser-sign-in) · [Sessions](#sessions) · [Statements](#statements) · [Access control](#access-control) · [Apache Ranger](#apache-ranger) · [Statement queue](#statement-queue) · [Guards](#guards) · [Cluster](#cluster) · [Operations](#operations) · [Instrumentation](#instrumentation) · [Catalog logging](#catalog-logging) · [Metrics](#metrics).
+173 options in 16 groups: [Listener](#listener) · [TLS](#tls) · [Database](#database) · [Authentication](#authentication) · [Browser sign-in](#browser-sign-in) · [Sessions](#sessions) · [Statements](#statements) · [Access control](#access-control) · [Apache Ranger](#apache-ranger) · [Statement queue](#statement-queue) · [Guards](#guards) · [Cluster](#cluster) · [Operations](#operations) · [Instrumentation](#instrumentation) · [Catalog logging](#catalog-logging) · [Metrics](#metrics).
 
 ## Listener
 
@@ -316,6 +316,18 @@ DuckDB memory_limit, e.g. 8GB.
 | Environment | `HARDCHARGER_MEMORY_LIMIT` |
 | YAML | `memory_limit: …` |
 | Type | string |
+| Default | `(empty)` |
+
+### `duckdb`
+
+DuckDB startup settings, one setting=value per line. Repeat --duckdb setting=value, set HARDCHARGER_DUCKDB_&lt;SETTING&gt;, or use a duckdb mapping in YAML.
+
+| | |
+|---|---|
+| Flag | `--duckdb <a,b,...>` |
+| Environment | `HARDCHARGER_DUCKDB` |
+| YAML | `duckdb: …` |
+| Type | list |
 | Default | `(empty)` |
 
 ### `storage_version`
@@ -1703,6 +1715,18 @@ Run a statement across the cluster's nodes when the planner can (auto), never (o
 | YAML | `cluster_distribution: …` |
 | Type | string |
 | Default | `auto` |
+
+### `cluster_distribution_admission_timeout`
+
+Seconds a statement may wait for distributed capacity across nodes and retries (0: unlimited)
+
+| | |
+|---|---|
+| Flag | `--cluster-distribution-admission-timeout <n>` |
+| Environment | `HARDCHARGER_CLUSTER_DISTRIBUTION_ADMISSION_TIMEOUT` |
+| YAML | `cluster_distribution_admission_timeout: …` |
+| Type | integer |
+| Default | `300` |
 
 ### `cluster_spill_directory`
 

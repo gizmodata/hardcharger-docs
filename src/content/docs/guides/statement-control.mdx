@@ -220,6 +220,10 @@ hardcharger.max_queue_wait,60
 
 `RESET GLOBAL` returns a limit to the value the server started with.
 
+On a cluster, the coordinator can also [wait for workers](/guides/distributed/#waiting-for-workers)
+after local admission. The worker wait has a separate 300-second budget
+by default, even for administrators who bypass the local queue.
+
 ## Graceful shutdown
 
 On the first `SIGTERM` or `SIGINT`, Hardcharger stops accepting new sessions and statements

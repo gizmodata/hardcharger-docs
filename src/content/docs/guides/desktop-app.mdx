@@ -5,7 +5,7 @@ description: "Install and update Hardcharger Desktop on macOS, Windows or Linux 
 
 Hardcharger Desktop combines a native server dashboard with the server's SQL workspace.
 The macOS and Windows apps require v2.1.0 or later. The [Linux Preview](#install-on-linux)
-instructions require a v2.15.1 desktop build. You can also install the server and CLI
+is available from v2.15.1. You can also install the server and CLI
 [separately](/get-started/install/).
 
 ![Desktop dashboard in its light theme, shown with sample data at a normal window size](../../../assets/desktop/desktop-preview-light.png)
@@ -170,6 +170,10 @@ The dashboard says which workspace the button opens; the **Window** menu and the
 names, enable **Override** to change a default, and use dropdowns for booleans and fixed
 choices. Save settings before starting; server options take effect at its next start.
 Unsaved or invalid network settings block startup and show what needs attention.
+
+To configure [DuckDB startup settings](/guides/configuration/#duckdb-startup-settings),
+search for `duckdb` and enter one `setting=value` per line, such as `threads=6`.
+A three-node local cluster divides that budget into two threads per node.
 
 **Import YAML** previews changes before applying them. **Export YAML** omits passwords
 and other secrets. Desktop-managed networking and credentials are set through the app,

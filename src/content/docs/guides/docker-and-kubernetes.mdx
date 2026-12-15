@@ -154,15 +154,32 @@ evict a busy server mid-query.
 The Hardcharger chart uses a StatefulSet and headless Service for node membership. Install a three-node cluster with the release chart:
 
 ```bash
-helm install lake oci://ghcr.io/gizmodata/charts/hardcharger --version 2.15.0 --set cluster.nodes=3
+helm install lake oci://ghcr.io/gizmodata/charts/hardcharger --version 2.15.1 --set cluster.nodes=3
 ```
 
-Configure shared storage for the data each node queries. The [chart README](https://github.com/gizmodata/hardcharger/blob/v2.15.0/helm/hardcharger/README.md) documents credentials, persistent volumes, network access and upgrades. The [distributed query guide](/guides/distributed/) covers membership checks and explains how to read a distributed plan.
+Configure shared storage for the data each node queries. The [chart README](https://github.com/gizmodata/hardcharger/blob/v2.15.1/helm/hardcharger/README.md) documents credentials, persistent volumes, network access and upgrades. The [distributed query guide](/guides/distributed/) covers membership checks and explains how to read a distributed plan.
+
+With multiple nodes, the client Service routes every connection to pod 0.
+This keeps the session on its original process when the client IP changes.
+If pod 0 is down, clients must wait for it to return. The headless Service
+still includes all nodes for distributed work. Reconnect after upgrading.
+
+Set the [DuckDB startup options](/guides/configuration/#duckdb-startup-settings)
+for each pod in your Helm values file. This example gives each pod four threads.
+
+```yaml
+server:
+  duckdb:
+    threads: 4
+    preserve_insertion_order: false
+```
+
+The chart renders whole numbers in `server.duckdb` and `server.extraEnv` as
+decimal integers. Quote values larger than 2⁵³ to keep Helm from rounding them.
 
 ### Try a shared DuckLake
 
-The v2.15.1 chart adds an optional demo. Use a matching source checkout and
-server image for this example. The v2.15.0 chart above lacks the quickstart.
+For a separate demo, enable the chart's optional quickstart.
 Helm installs three Hardcharger nodes, one PostgreSQL instance for membership,
 accounts, grants and the DuckLake catalog, and one MinIO instance for data files.
 Every node opens the same `lake` database.
@@ -175,12 +192,20 @@ keep `quickstart.enabled` off and supply your own storage and access-control sto
 Use a cluster with a default storage class. Allow 2 GiB for PostgreSQL and
 10 GiB for MinIO, or set `quickstart.postgres.size` and `quickstart.minio.size`.
 The pods need access to the image registries and DuckDB extension repository.
-Leave `rbacStore` at its defaults. Check your Kubernetes context, then run
-these commands from the Hardcharger source root with a fresh `hc-demo` namespace.
+Leave `rbacStore` at its defaults. Check your Kubernetes context, then install
+in a fresh `hc-demo` namespace.
+
+<Aside type="caution" title="Run Helm with cluster access">
+Use `helm install` and `helm upgrade` with a live connection to the cluster.
+Offline renderers such as `helm template`, client-side dry runs and Argo CD
+cannot look up Secrets or check for leftover volumes. Applying their output
+can replace passwords and lock the pods out of existing storage.
+</Aside>
 
 ```bash
 kubectl config current-context
-helm install lake ./helm/hardcharger --namespace hc-demo --create-namespace \
+helm install lake oci://ghcr.io/gizmodata/charts/hardcharger --version 2.15.1 \
+  --namespace hc-demo --create-namespace \
   --set quickstart.enabled=true --wait --timeout 6m
 helm test lake --namespace hc-demo
 kubectl --namespace hc-demo port-forward svc/lake-hardcharger 31337
@@ -203,8 +228,7 @@ SELECT node_name, alive FROM hardcharger_cluster_members() ORDER BY node_name;
 ```
 
 To upgrade, use `helm upgrade` with the same release name, namespace and quickstart
-settings. Helm looks up existing Secrets in the cluster. Rendering offline generates
-new credentials. Restrict access to Secrets and Helm release records.
+settings. Restrict access to Secrets and Helm release records.
 
 To remove the demo, stop the port forward and run `helm uninstall lake --namespace hc-demo`.
 Uninstall removes the generated Secrets but retains the volume claims. If the quickstart

@@ -127,10 +127,12 @@ windows behind the dashboard.
 ### Connecting other programs on this computer (v2.14.0+)
 
 In **Only this computer** mode, other programs on the same computer can connect to the local
-server too. The app generates the local administrator password once, keeps it in the macOS
-Keychain or the Windows Credential Manager and reuses it at every start (before 2.14 it changed at
-every start and was never shown; upgrading users get one on their first start). The dashboard
-shows the user name and the masked password with **Reveal** and **Copy password**, and
+server too. The app generates a local administrator password and saves it in macOS Keychain,
+Windows Credential Manager or Linux Secret Service. If the credential store is unavailable,
+the server still starts. The **Administrator credentials** card tells you when the password
+is valid only for this run.
+
+The dashboard shows the user name and the masked password with **Reveal** and **Copy password**, and
 **Connect from this computer** has Web UI, Python / ADBC, JDBC, CLI and JavaScript examples for
 `127.0.0.1` over plain HTTP that read the credentials from `HARDCHARGER_USER` and
 `HARDCHARGER_PASSWORD`. The password stays out of **Export YAML**, the logs, the command line and

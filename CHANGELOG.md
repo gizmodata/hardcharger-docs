@@ -39,6 +39,10 @@ the `hardcharger` Python package does. (2.1.1 below predates that rule: it fixed
 
 ### Fixed
 
+- The quickstart, upgrade commands and Kubernetes example now use version 2.15.1.
+- The Desktop guide explains when an administrator password lasts for one run.
+- The Ranger guide clarifies how policies apply to owners and how the server handles
+  recurring or unreadable schedules.
 - The generated server reference shows `--duckdb setting=value`, a per-setting
   environment variable and a YAML mapping for DuckDB startup options.
 

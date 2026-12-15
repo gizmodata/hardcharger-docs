@@ -8,7 +8,8 @@ import { Aside } from '@astrojs/starlight/components';
 ## The image
 
 `ghcr.io/gizmodata/hardcharger` (also `docker.io/gizmodata/hardcharger`) is built for
-`linux/amd64` and `linux/arm64`. Tags: each release's version (`0.3.0`) and `latest`.
+`linux/amd64` and `linux/arm64`. Each stable release has a version tag such as
+`2.15.1`. The `latest` tag follows the newest stable release.
 
 | | |
 |---|---|
@@ -94,7 +95,7 @@ spec:
         fsGroup: 999
       containers:
         - name: hardcharger
-          image: ghcr.io/gizmodata/hardcharger:0.3.0
+          image: ghcr.io/gizmodata/hardcharger:2.15.1
           args: ["--database", "/var/lib/hardcharger/data/analytics.duckdb", "--enable-metrics"]
           env:
             - name: HARDCHARGER_ADMIN_PASSWORD

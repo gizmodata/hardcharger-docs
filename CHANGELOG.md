@@ -10,7 +10,8 @@ the `hardcharger` Python package does. (2.1.1 below predates that rule: it fixed
 ### Added
 
 - Linux Preview desktop installation, certificate trust and in-app updates
-  for DEB and AppImage packages on x86-64 and Arm64.
+  for DEB and AppImage packages on x86-64-v3 and Arm64, with the baseline
+  server and CLI option for older x86-64 processors.
 - A Helm quickstart for three nodes sharing a DuckLake on PostgreSQL and MinIO.
 - Apache Ranger setup, policy checks, outage behavior and audit delivery.
 

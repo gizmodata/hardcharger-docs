@@ -15,7 +15,7 @@ instructions require a v2.15.1 desktop build. You can also install the server an
 - **macOS:** version 15 or later on Apple silicon; WebKit and Keychain are supplied by the OS.
 - **Windows:** x64 or Arm64 with Microsoft Edge WebView2. The MSI installs WebView2 if missing;
   that download needs an internet connection. Passwords use Windows Credential Manager.
-- **Linux Preview** requires an x86-64 or Arm64 desktop with glibc 2.35 or later,
+- **Linux Preview** requires an x86-64-v3 or Arm64 desktop with glibc 2.35 or later,
   GTK 3 and WebKitGTK 4.1. To save credentials, unlock a Secret Service provider
   such as GNOME Keyring. You can use the dashboard without a system tray.
 
@@ -58,6 +58,13 @@ To install only the command-line server and CLI, use
 Choose one package format. Run `uname -m` to find your architecture. For `x86_64`,
 use the `amd64` commands below. For `aarch64`, replace `amd64` with `arm64`.
 Check your download against the matching release's `SHA256SUMS`.
+
+Both `amd64` desktop packages bundle the optimized server, which requires
+**x86-64-v3**, including AVX2. If you have an older CPU or a virtual machine
+that hides AVX2, use the [baseline server and CLI](/get-started/install/#older-and-virtual-x86-64-cpus).
+The [one-line installer](/get-started/install/#one-line-installer) selects that
+build automatically. For a manual install, download
+`hardcharger-linux-amd64-baseline.tar.gz`. There is no baseline desktop app.
 
 On Ubuntu or Debian, run this command in the download directory. Then open
 **Hardcharger** from the applications menu.

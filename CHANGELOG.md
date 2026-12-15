@@ -15,7 +15,9 @@ the `hardcharger` Python package does. (2.1.1 below predates that rule: it fixed
   for DEB and AppImage packages on x86-64-v3 and Arm64, with the baseline
   server and CLI option for older x86-64 processors.
 - A Helm quickstart for three nodes sharing a DuckLake on PostgreSQL and MinIO.
-- Apache Ranger setup, policy checks, outage behavior and audit delivery.
+- Chris Harrison contributed the [Apache Ranger guide and configuration
+  reference](https://github.com/gizmodata/hardcharger-docs/pull/40), covering
+  setup, policy checks, outage behavior and audit delivery.
 - DuckDB startup configuration in YAML, environment variables, flags, Desktop
   and Helm, with a tested comparison of startup and live settings.
 - Examples for setting the worker wait limit and reading cluster capacity.

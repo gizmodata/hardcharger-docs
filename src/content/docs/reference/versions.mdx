@@ -5,8 +5,9 @@ description: "Which Hardcharger version these docs describe, how versions and co
 
 import { version } from '../../../data/server-version.json';
 
-These docs describe **version {version}** of Hardcharger. Every example
-runs against a server of that version in CI. Hardcharger {version} runs on
+These docs describe **version {version}** of Hardcharger. The documentation build
+checks the generated reference and runs examples marked for testing against this
+release. Hardcharger {version} runs on
 [Hardcharger Engine v2.0.6](https://github.com/gizmodata/hardcharger-engine/releases/tag/v2.0.6), GizmoData's
 performance-tuned fork of [DuckDB 2.0.1](https://duckdb.org) (`duckdb_version` in
 `hardcharger_server_info()` says `v2.0.1`). The engine's notes list

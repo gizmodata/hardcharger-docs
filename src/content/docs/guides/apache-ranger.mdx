@@ -51,8 +51,8 @@ Ownership rules that aren't about data access stay as they are:
 - a trigger's owner can drop it
 - `ALTER … OWNER` keeps its limits
 
-Ownership grants no data access by itself in Ranger mode. Owners get access only through
-`{OWNER}` policies.
+Ownership alone grants no data access in Ranger mode. An owner can match an ordinary
+user, group or role policy. Use `{OWNER}` to grant access based on ownership.
 
 ## Register the service type
 
@@ -138,8 +138,7 @@ them except `execute`.
 - **Roles**: Ranger roles, from Ranger Admin. With
   `rbac_ranger_native_roles_as_ranger_roles: true`, a user's Hardcharger roles count as
   Ranger roles of the same name too. That helps while you move from native grants.
-- `{USER}` means whoever asks. `{OWNER}` means the object's owner. Hardcharger's own owner
-  rights don't apply in Ranger mode, so owners get access only through `{OWNER}` policies.
+- `{USER}` means whoever asks. `{OWNER}` matches the object's owner.
 
 ### How a decision is made
 
@@ -150,8 +149,10 @@ Hardcharger follows Ranger's policy engine:
    allow exceptions).
 3. When no policy decides, access is denied.
 
-Validity schedules are honored. A policy condition Hardcharger can't evaluate never satisfies
-an allow item and always satisfies a deny item, and a warning is logged.
+Hardcharger honors nonrecurring validity windows. If a schedule repeats or Hardcharger
+cannot read it (for example, because the time zone is unknown), the server logs a warning.
+Matching deny rules still apply, and that policy grants no access. A condition Hardcharger
+cannot evaluate never satisfies an allow item and always satisfies a deny item.
 
 ## Row filters and masks
 

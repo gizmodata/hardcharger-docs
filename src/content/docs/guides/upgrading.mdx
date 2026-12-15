@@ -5,9 +5,9 @@ description: "Upgrade Hardcharger safely - read the release notes, switch versio
 
 import { Aside, Steps } from '@astrojs/starlight/components';
 
-Hardcharger follows [semantic versioning](https://semver.org). Before 1.0, a minor version
-(`0.3` to `0.4`) may change options or behavior; the [release notes](/reference/release-notes/)
-say what, under **Changed**. Check for changes to defaults on patch releases too.
+Hardcharger follows [semantic versioning](https://semver.org). Check **Changed** in the
+[release notes](/reference/release-notes/) for changes to options and defaults, including
+on patch releases.
 
 <Steps>
 
@@ -24,11 +24,10 @@ say what, under **Changed**. Check for changes to defaults on patch releases too
 
 3. **Upgrade.**
 
-   - Installer: `curl https://install.hardcharger.gizmodata.com | HARDCHARGER_VERSION=0.3.0 sh`
-     installs the version next to the others and switches to it. Restart the server.
-   - Docker or Kubernetes: change the image tag. Pin versions (`:0.3.0`), not `:latest`, so
-     that a restart never upgrades by surprise.
-   - Python: `pip install --upgrade hardcharger` downloads the server version the package pins.
+   - Run `curl -fsSL https://install.hardcharger.gizmodata.com | HARDCHARGER_VERSION=2.15.1 sh`
+     to install version 2.15.1 alongside the others and switch to it. Restart the server.
+   - For Docker or Kubernetes, pin the image tag to `:2.15.1` so a restart keeps the same version.
+   - For Python, `pip install hardcharger==2.15.1` pins the package and server to 2.15.1.
 
 4. **Restart gracefully.** On `SIGTERM` the server stops taking new work and lets running
    statements finish ([graceful shutdown](/guides/statement-control/#graceful-shutdown)). With

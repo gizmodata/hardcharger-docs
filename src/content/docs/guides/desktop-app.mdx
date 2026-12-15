@@ -55,8 +55,11 @@ To install only the command-line server and CLI, use
 
 ### Install on Linux
 
-Choose one package format. Run `uname -m` to find your architecture. For `x86_64`,
-use the `amd64` commands below. For `aarch64`, replace `amd64` with `arm64`.
+On Debian or Ubuntu, run `dpkg --print-architecture`. If it prints `amd64`,
+use the commands below. For `arm64`, replace `amd64` with `arm64`.
+On Fedora, `uname -m` reports `x86_64` for `amd64` or `aarch64` for `arm64`.
+The desktop app requires a 64-bit operating system.
+[Raspberry Pi installation](/guides/raspberry-pi/#linux-desktop-preview) covers the Arm64 DEB.
 Check your download against the matching release's `SHA256SUMS`.
 
 Both `amd64` desktop packages bundle the optimized server, which requires

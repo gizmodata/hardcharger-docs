@@ -9,6 +9,26 @@ Hardcharger runs on a Raspberry Pi 4 or 5 with a **64-bit** operating system: th
 `linux-arm64` build and the image has a `linux/arm64` variant. A Pi with 8 GB or 16 GB of memory
 and an SSD makes a capable little analytics server.
 
+## Linux Desktop Preview
+
+On a Pi 4 or 5, choose [64-bit Raspberry Pi OS with a desktop](https://www.raspberrypi.com/software/operating-systems/)
+based on Bookworm or Trixie. Run `dpkg --print-architecture` and check that it prints
+`arm64`. A Pi can report `aarch64` for the kernel while using 32-bit packages
+(`armhf`). Those packages cannot run the Arm64 app.
+
+Download the Arm64 DEB from the [Hardcharger release](https://github.com/gizmodata/hardcharger/releases/latest),
+verify its checksum, then run this in the download directory.
+
+```bash
+sudo apt install ./Hardcharger-desktop-linux-arm64.deb
+```
+
+Open **Hardcharger** from the applications menu. The [desktop app](/guides/desktop-app/)
+includes the server. On Raspberry Pi OS Lite, use the standalone server below.
+
+The v2.15.1 package passed desktop and SQL workspace checks in Arm64 Debian 12 and 13
+containers. We have yet to verify the desktop app on physical Pi hardware.
+
 ## Check your Pi
 
 ```console test server=none

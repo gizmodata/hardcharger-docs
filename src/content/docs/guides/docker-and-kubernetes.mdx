@@ -207,6 +207,9 @@ settings. Helm looks up existing Secrets in the cluster. Rendering offline gener
 new credentials. Restrict access to Secrets and Helm release records.
 
 To remove the demo, stop the port forward and run `helm uninstall lake --namespace hc-demo`.
-Uninstall removes the generated Secrets but retains the volume claims. Avoid reinstalling
-over those claims with new credentials. Delete the dedicated namespace only when
+Uninstall removes the generated Secrets but retains the volume claims. If the quickstart
+Secret is absent, Helm needs permission to `get` the `data-lake-hc-pg-0` and
+`data-lake-hc-s3-0` PersistentVolumeClaims in this example. If either exists, installation
+stops. Restore the matching Secret to reuse your data or choose a different release
+name for a fresh installation. Delete the dedicated namespace only when
 you are ready to discard all of its data.

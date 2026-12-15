@@ -20,6 +20,7 @@ the `hardcharger` Python package does. (2.1.1 below predates that rule: it fixed
 - Explain how to configure administrator-managed certificate trust on Linux.
 - Document the one-billion-row ceiling for racing local and distributed
   execution and how each node reserves capacity to recover lost work.
+- Explain the Helm quickstart volume check and how to reuse retained data.
 
 ## [2.15.0.post1] - 2026-12-11
 

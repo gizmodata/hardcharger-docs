@@ -250,11 +250,16 @@ server's default or Off / Auto / Force for that tab alone.
 
 In `auto`, a `SELECT` that may be faster on one node starts there at once. If it hasn't
 finished after `hardcharger.race_delay_ms` (1000 ms), the same statement starts across the
-nodes too; the first to answer wins and the other is cancelled. Statements whose scans read
-fewer than `hardcharger.race_min_rows` (1,000,000) rows run on one node without a race, and
-those over `hardcharger.race_max_rows` (2,000,000,000) go across the nodes at once. Writes
-and statements inside a transaction never race. `0` starts both sides together, and `-1`
-turns racing off.
+nodes too. The first to answer wins and the server cancels the other. A delay of `0`
+starts both sides together and `-1` turns racing off. Writes and statements inside a
+transaction never race.
+
+For eligible queries with scan estimates, the planner checks the upper bound first.
+Above `hardcharger.race_max_rows` (1,000,000,000 rows **before filtering**), it skips
+the race and plans across the cluster. It can still choose one node if the estimated
+cost there is less than half the distributed cost. Set this bound to `0` to disable it.
+Otherwise, if the scans would keep fewer than `hardcharger.race_min_rows`
+(1,000,000 rows **after filtering**), the statement runs locally without a race.
 
 ### Reading `EXPLAIN DISTRIBUTED`
 
@@ -404,6 +409,20 @@ Iceberg table runs on the coordinating node).
 - **Runtime settings on every node:** `SET GLOBAL <setting> = <value> ON CLUSTER` and
   `RESET GLOBAL <setting> ON CLUSTER`.
 
+### How many parts can one statement run?
+
+Each statement can reserve up to **64 concurrent stage parts per node**, including
+spares for recovery. A part can be a scan or an exchange reader. This limit leaves
+internal cluster threads available for work that other parts need to finish.
+
+The coordinator first tries to reserve enough spares to replace every peer's share.
+Under pressure, an eligible read with retries left can reserve fewer. A final merge
+of partial aggregates can release all spares. A streaming gather usually keeps one
+spare per concurrent reader. If covering every peer would exceed 64 parts, the
+gather can request one spare per reader when that fits, or run without spares.
+Plans requiring more than 64 parts on any node even without spares cannot distribute.
+The server never restarts the whole statement once it starts returning rows.
+
 ## Performance
 
 Queries derived from TPC-H at scale factor 1000, with the data in a DuckLake on Amazon S3,
@@ -467,8 +486,8 @@ variables. They take effect at startup.
 | --- | --- | --- | --- |
 | `hardcharger.distribution` | `cluster_distribution` | session or global | `auto`, `off` or `force`. |
 | `hardcharger.race_delay_ms` | `1000` | session | When the cluster joins a race (`0`: at once, `-1`: no race). |
-| `hardcharger.race_min_rows` | `1000000` | session | Fewer rows than this: one node, no race. |
-| `hardcharger.race_max_rows` | `2000000000` | session | More rows than this: across the nodes, no race (`0`: no bound). |
+| `hardcharger.race_min_rows` | `1000000` | session | Below this estimate after filtering, run locally if the upper bound did not apply. |
+| `hardcharger.race_max_rows` | `1000000000` | session | Above this estimate before filtering, skip the race and [compare costs](#racing-one-node-against-the-cluster). Zero disables the bound. |
 | `hardcharger.stage_retries` | `2` | session | How often a `SELECT` that lost a node runs again without it (0 to 10). |
 | `hardcharger.exchange_bloom` | `true` | session | Runtime filters on joins whose rows travel. |
 | `hardcharger.exchange_bloom_max_bytes` | `cluster_exchange_bloom_max_bytes` | session or global | The largest runtime filter. |

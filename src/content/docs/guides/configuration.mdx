@@ -79,7 +79,8 @@ At startup, the server also logs where each option it was given came from.
 
 ## DuckDB startup settings
 
-Set built-in DuckDB options in the `duckdb` mapping before init SQL runs.
+Set built-in DuckDB options in the [`duckdb` mapping](/reference/configuration/#duckdb)
+before init SQL runs.
 The YAML above gives DuckDB four threads. The equivalent flag is
 `--duckdb threads=4`, and the environment variable is `HARDCHARGER_DUCKDB_THREADS=4`.
 Repeat `--duckdb` for other settings. For each setting the last flag wins

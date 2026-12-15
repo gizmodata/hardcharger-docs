@@ -28,11 +28,17 @@ the `hardcharger` Python package does. (2.1.1 below predates that rule: it fixed
 - Document the one-billion-row ceiling for racing local and distributed
   execution and how each node reserves capacity to recover lost work.
 - Explain the Helm quickstart volume check, recovery of retained data,
-  per-pod settings and client routing to pod 0.
+  per-pod settings and client routing to pod 0. Describe when source IP
+  affinity can break a session behind a proxy.
 - Document recovery on the final attempt, queue timing in SQL Monitor,
   Ranger URL checks and compatibility changes in Hardcharger Engine 2.0.5.
 - Regenerate the configuration, SQL reference and release notes for
   Hardcharger 2.15.1. The protocol reference remains on Chargewire 2.7.1.
+
+### Fixed
+
+- The generated server reference shows `--duckdb setting=value`, a per-setting
+  environment variable and a YAML mapping for DuckDB startup options.
 
 ## [2.15.0.post1] - 2026-12-11
 

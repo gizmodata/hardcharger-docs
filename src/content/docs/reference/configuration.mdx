@@ -324,10 +324,10 @@ DuckDB startup settings, one setting=value per line. Repeat --duckdb setting=val
 
 | | |
 |---|---|
-| Flag | `--duckdb <a,b,...>` |
-| Environment | `HARDCHARGER_DUCKDB` |
-| YAML | `duckdb: …` |
-| Type | list |
+| Flag | `--duckdb <setting>=<value>` |
+| Environment | `HARDCHARGER_DUCKDB_<SETTING>` |
+| YAML | `duckdb: {threads: 4}` |
+| Type | mapping or list of `setting=value` entries |
 | Default | `(empty)` |
 
 ### `storage_version`

@@ -30,8 +30,10 @@ the `hardcharger` Python package does. (2.1.1 below predates that rule: it fixed
 - Explain the Helm quickstart volume check, recovery of retained data,
   per-pod settings and client routing to pod 0. Describe when source IP
   affinity can break a session behind a proxy.
-- Document recovery on the final attempt, queue timing in SQL Monitor,
-  Ranger URL checks and compatibility changes in Hardcharger Engine 2.0.5.
+- Document recovery on the final attempt, queue timing in SQL Monitor
+  and Ranger URL checks.
+- Cover compatibility changes in Hardcharger Engine 2.0.6 and
+  [Lorenzo Mangani’s fix for appending rows to remote catalogs](https://github.com/gizmodata/hardcharger-engine/pull/24).
 - Regenerate the configuration, SQL reference and release notes for
   Hardcharger 2.15.1. The protocol reference remains on Chargewire 2.7.1.
 

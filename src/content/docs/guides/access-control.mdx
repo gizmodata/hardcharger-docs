@@ -10,6 +10,10 @@ replica of a cluster shares, and you manage them in SQL. Each statement is check
 DuckDB against its own plan, after binding and again before optimizing, so nested SQL, views
 and macros can't route around a grant. Anything the check can't classify is refused.
 
+The examples below use native grants. If you enable [Apache Ranger](/guides/apache-ranger/)
+in a v2.15.1 build, manage object access, row filters and masks in Ranger Admin.
+Keep managing accounts and system privileges in Hardcharger.
+
 ## Turn it on
 
 Point [`rbac_store_uri`](/reference/configuration/#rbac_store_uri) at a PostgreSQL database.

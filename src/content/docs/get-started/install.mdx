@@ -22,7 +22,7 @@ so you can pick the one that fits.
 | You want | Use | Platforms |
 | --- | --- | --- |
 | Nothing to install or operate | [GizmoData Cloud](#gizmodata-cloud-recommended) | AWS, Google Cloud, Azure |
-| A graphical dashboard with a background server | [Desktop app](#desktop-app) | macOS (Apple silicon), Windows (x64, Arm64) |
+| A graphical dashboard with a background server | [Desktop app](#desktop-app) | macOS (Apple silicon), Windows (x64, Arm64), Linux Preview (v2.15.1, x86-64 and Arm64) |
 | The server and CLI, with any version a command away | [One-line installer](#one-line-installer) | macOS (Apple silicon), Linux (x86-64, arm64), Windows (x64, Arm64) |
 | The server and CLI, upgraded with your other tools | [Homebrew](#homebrew) | macOS 15+ (Apple silicon), Linux (x86-64, arm64) |
 | A container | [Docker](#docker) | `linux/amd64`, `linux/arm64` |
@@ -33,8 +33,7 @@ so you can pick the one that fits.
 ## Desktop app
 
 The [desktop app](/guides/desktop-app/) runs the server from a graphical dashboard, opens the
-SQL workspace and manages settings and logs. Close the dashboard and the server keeps running
-in the menu bar or system tray.
+SQL workspace and manages settings and logs. Closing the dashboard keeps the server running.
 
 - **macOS** (Apple silicon, macOS 15 or later): download the `.dmg` from the
   [install page](https://gizmodata.com/hardcharger/install) and drag Hardcharger to
@@ -47,6 +46,10 @@ in the menu bar or system tray.
 - **Windows** (x64 or Arm64): download the signed `.msi` for your computer from the
   [install page](https://gizmodata.com/hardcharger/install). It installs the desktop app with
   its own server and CLI.
+
+- **Linux Preview** requires a v2.15.1 build. Follow the [Linux desktop instructions](/guides/desktop-app/#install-on-linux)
+  for the Ubuntu or Debian package or the AppImage. The one-line installer below
+  installs the server and CLI only.
 
 ## One-line installer
 

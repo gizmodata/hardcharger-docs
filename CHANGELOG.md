@@ -7,6 +7,13 @@ the `hardcharger` Python package does. (2.1.1 below predates that rule: it fixed
 
 ## [Unreleased]
 
+### Added
+
+- Linux Preview desktop installation, certificate trust and in-app updates
+  for DEB and AppImage packages on x86-64 and Arm64.
+- A Helm quickstart for three nodes sharing a DuckLake on PostgreSQL and MinIO.
+- Apache Ranger setup, policy checks, outage behavior and audit delivery.
+
 ## [2.15.0.post1] - 2026-12-11
 
 ### Changed

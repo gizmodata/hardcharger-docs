@@ -188,7 +188,9 @@ that client's statements.
 - **Kubernetes:** the Helm chart in [`helm/hardcharger`](https://github.com/gizmodata/hardcharger/blob/v2.15.0/helm/hardcharger/README.md) runs
   a cluster as a StatefulSet, mints the certificates, and wires up the peers or the
   PostgreSQL store: `helm install lake oci://ghcr.io/gizmodata/charts/hardcharger --version 2.15.0 --set cluster.nodes=3`
-  (each release publishes the chart under its own version).
+  (each release publishes the chart under its own version). A v2.15.1 chart also
+  supports a [shared DuckLake demo](/guides/docker-and-kubernetes/#try-a-shared-ducklake)
+  with PostgreSQL and MinIO.
 - **Docker Compose:** [`docker/cluster/compose.yml`](https://github.com/gizmodata/hardcharger/blob/v2.15.0/docker/cluster/compose.yml) runs
   three nodes of the release image on one machine.
 - **A lab on one machine:** `hardcharger cluster init --dir ./lab` writes a three-node

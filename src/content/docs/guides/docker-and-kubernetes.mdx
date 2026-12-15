@@ -1,6 +1,6 @@
 ---
 title: "Docker and Kubernetes"
-description: "Run Hardcharger's container image with persistent data, init SQL and secrets, and deploy it to Kubernetes with probes, graceful shutdown and metrics."
+description: "Run the Hardcharger container, deploy to Kubernetes, or try a three-node DuckLake cluster with the Helm quickstart."
 ---
 
 import { Aside } from '@astrojs/starlight/components';
@@ -158,3 +158,55 @@ helm install lake oci://ghcr.io/gizmodata/charts/hardcharger --version 2.15.0 --
 ```
 
 Configure shared storage for the data each node queries. The [chart README](https://github.com/gizmodata/hardcharger/blob/v2.15.0/helm/hardcharger/README.md) documents credentials, persistent volumes, network access and upgrades. The [distributed query guide](/guides/distributed/) covers membership checks and explains how to read a distributed plan.
+
+### Try a shared DuckLake
+
+The v2.15.1 chart adds an optional demo. Use a matching source checkout and
+server image for this example. The v2.15.0 chart above lacks the quickstart.
+Helm installs three Hardcharger nodes, one PostgreSQL instance for membership,
+accounts, grants and the DuckLake catalog, and one MinIO instance for data files.
+Every node opens the same `lake` database.
+
+<Aside type="caution" title="Use a disposable development namespace">
+The demo uses unencrypted connections to PostgreSQL and MinIO. For production,
+keep `quickstart.enabled` off and supply your own storage and access-control store.
+</Aside>
+
+Use a cluster with a default storage class. Allow 2 GiB for PostgreSQL and
+10 GiB for MinIO, or set `quickstart.postgres.size` and `quickstart.minio.size`.
+The pods need access to the image registries and DuckDB extension repository.
+Leave `rbacStore` at its defaults. Check your Kubernetes context, then run
+these commands from the Hardcharger source root with a fresh `hc-demo` namespace.
+
+```bash
+kubectl config current-context
+helm install lake ./helm/hardcharger --namespace hc-demo --create-namespace \
+  --set quickstart.enabled=true --wait --timeout 6m
+helm test lake --namespace hc-demo
+kubectl --namespace hc-demo port-forward svc/lake-hardcharger 31337
+```
+
+Keep the port forward running. In another terminal, pass the generated password
+directly to the CLI.
+
+```bash
+HARDCHARGER_PASSWORD="$(kubectl --namespace hc-demo get secret lake-hardcharger-auth \
+  -o jsonpath='{.data.HARDCHARGER_ADMIN_PASSWORD}' | base64 -d)" \
+  hardcharger --no-tls --host 127.0.0.1 --port 31337 --username hardcharger
+```
+
+Check that the database is `lake` and all three members report `alive = true`.
+
+```sql
+SELECT current_database();
+SELECT node_name, alive FROM hardcharger_cluster_members() ORDER BY node_name;
+```
+
+To upgrade, use `helm upgrade` with the same release name, namespace and quickstart
+settings. Helm looks up existing Secrets in the cluster. Rendering offline generates
+new credentials. Restrict access to Secrets and Helm release records.
+
+To remove the demo, stop the port forward and run `helm uninstall lake --namespace hc-demo`.
+Uninstall removes the generated Secrets but retains the volume claims. Avoid reinstalling
+over those claims with new credentials. Delete the dedicated namespace only when
+you are ready to discard all of its data.

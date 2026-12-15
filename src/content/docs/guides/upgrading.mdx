@@ -7,7 +7,7 @@ import { Aside, Steps } from '@astrojs/starlight/components';
 
 Hardcharger follows [semantic versioning](https://semver.org). Before 1.0, a minor version
 (`0.3` to `0.4`) may change options or behavior; the [release notes](/reference/release-notes/)
-say what, under **Changed**. Patch versions only fix things.
+say what, under **Changed**. Check for changes to defaults on patch releases too.
 
 <Steps>
 
@@ -32,12 +32,31 @@ say what, under **Changed**. Patch versions only fix things.
 
 4. **Restart gracefully.** On `SIGTERM` the server stops taking new work and lets running
    statements finish ([graceful shutdown](/guides/statement-control/#graceful-shutdown)). With
-   several replicas, upgrade one at a time: drivers move to a new session when theirs goes away.
+   independent replicas, upgrade one at a time. For a distributed cluster, drain the
+   cluster and upgrade all nodes to the same version before resuming queries.
 
 5. **Check** that the new version runs: `SELECT HARDCHARGER_VERSION()`, the health endpoint, and
    your metrics.
 
 </Steps>
+
+## Upgrading to 2.15.1
+
+- **Distributed queries.** A statement can now [wait for workers](/guides/distributed/#waiting-for-workers)
+  for 300 seconds in total by default. Set `cluster_distribution_admission_timeout`
+  to `0` to restore the previous unlimited wait. Automatic planning skips the
+  local race above an estimated one billion rows before filtering. Set
+  `hardcharger.race_max_rows` to `2000000000` to restore the old threshold.
+- **Helm.** Reconnect clients after upgrading. The Service now sends all
+  client traffic to [pod 0](/guides/docker-and-kubernetes/#install-a-distributed-cluster-with-helm).
+- **Hardcharger Engine 2.0.5** keeps the DuckDB 2.0.1 extension ABI.
+  When combining exported aggregate states, use the same function name
+  and input types on both sides. Even aliases such as `arg_max` and `max_by`
+  must match. For indexed or nested columns, `UPDATE ... FROM` checks
+  `NOT NULL` and `CHECK` constraints on every matching source row.
+  See the [engine release notes](https://github.com/gizmodata/hardcharger-engine/releases/tag/v2.0.5).
+- **Access control.** [Apache Ranger](/guides/apache-ranger/) is optional.
+  Existing deployments keep using local grants unless you configure Ranger.
 
 ## Upgrading to 2.15.0
 

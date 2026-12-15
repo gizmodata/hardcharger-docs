@@ -10,8 +10,14 @@ instead of its own grants. Policies written in Ranger Admin then decide object a
 privileges, row filters and column masks. Each decision Ranger made can be sent to Ranger's
 audit store, where Ranger Admin's **Audit** tab shows it.
 
-Ranger is opt-in. A server without `rbac_ranger_url` keeps using
-[its own grants](/guides/access-control/), and nothing on this page applies to it.
+Apache Ranger support is optional from Hardcharger v2.15.1. A server without
+`rbac_ranger_url` keeps using [its own grants](/guides/access-control/).
+
+<Aside type="caution" title="Prepare and test policies before switching">
+Hardcharger denies access when no policy allows it. Keep an administrator
+session available for recovery. Test with an ordinary user and a second
+user who should have no access.
+</Aside>
 
 ## What Ranger decides, and what stays in Hardcharger
 
@@ -53,11 +59,12 @@ Ownership grants no data access by itself in Ranger mode. Owners get access only
 Ranger Admin needs to know the `hardcharger` service type before policies can be written for
 it. The type defines Hardcharger's resources, access types, row filters and mask types. Then
 it needs a service of that type for the server to download policies from. The Hardcharger
-repository ships both the definition and a script that registers it. The script uses only
-Python's standard library:
+repository ships both the definition and a script that registers it.
+Run the script from the source root with `RANGER_ADMIN_PASSWORD` set in
+the environment. Use a separate account for downloading policies.
 
 ```sh
-RANGER_ADMIN_PASSWORD='…' server/scripts/ranger-register-servicedef.py \
+python3 server/scripts/ranger-register-servicedef.py \
     --ranger-url https://ranger.example.com:6182 --username admin \
     --service-name hardcharger_prod --download-user hardcharger
 ```
@@ -65,14 +72,18 @@ RANGER_ADMIN_PASSWORD='…' server/scripts/ranger-register-servicedef.py \
 `--download-user` names the Ranger user the server signs in as to download policies. Ranger
 Admin gives that user download rights on the service. Run the script again after you upgrade
 Hardcharger: it updates the service definition in place and leaves the service as it is.
-`--dry-run` prints the changes without making them.
+`--dry-run` prints the changes without making them. Use `--ca-file` for a private CA.
+
+Use an HTTP or HTTPS base URL with a host for Ranger Admin and for the audit
+store. A path such as `https://ranger.example.com:6182/ranger` is valid.
+Hardcharger rejects embedded credentials, query strings and fragments.
+The registration script applies the same checks to `--ranger-url`.
 
 ## Turn it on
 
-The settings below go in the server's configuration file. Each option can also be set as an
-environment variable or a flag (see
-[Configuration](/reference/configuration/#apache-ranger)). Give passwords through the
-environment rather than the file:
+Configure [Ranger](/reference/configuration/#apache-ranger) on every node.
+Use a shared PostgreSQL store for clusters and pass the password through
+`HARDCHARGER_RBAC_RANGER_PASSWORD` in the environment.
 
 ```yaml
 rbac_store_uri: postgresql://hardcharger@db.example.com/rbac   # required: users stay here
@@ -89,8 +100,10 @@ and `rbac_ranger_client_key`, and register the certificate's CN with `--common-n
 `rbac_ranger_ca_file` when Admin's certificate isn't signed by a CA the system trusts.
 
 The server asks Ranger Admin for changed policies, roles and user groups every
-`rbac_ranger_poll_interval_ms`, so a policy change takes effect within one interval. It shows
-up in Ranger Admin under **Audit › Plugin Status** as `hardcharger@<host>-<service>`.
+`rbac_ranger_poll_interval_ms` milliseconds. Verify the connection under
+**Audit › Plugin Status** as `hardcharger@<host>-<service>`. Revoke a test
+grant and confirm that the next successful poll takes effect on every node,
+including for an existing prepared statement.
 
 ## Write policies
 
@@ -174,7 +187,9 @@ grant nothing in Ranger mode. Express exceptions as Ranger policy items instead.
 
 ## Audit to Ranger
 
-To send each decision to Ranger's audit store, add the following:
+Set `rbac_ranger_audit_url` to a Solr collection or Elasticsearch index.
+For HTTP Basic authentication, set `rbac_ranger_audit_username` and supply
+the password through `HARDCHARGER_RBAC_RANGER_AUDIT_PASSWORD`.
 
 ```yaml
 rbac_ranger_audit_url: http://solr.example.com:8983/solr/ranger_audits   # or http://es.example.com:9200/ranger_audits
@@ -193,6 +208,7 @@ sent oldest first once it answers, after a restart too. Each event has a unique 
 sent twice is stored once. Without a spool, events the store doesn't take are dropped and
 counted.
 
+A full queue or a permanent rejection can drop events even with a spool.
 Hardcharger's own [audit log](/guides/instrumentation-and-audit/) is kept either way.
 
 ## When Ranger Admin is down
@@ -209,9 +225,18 @@ Hardcharger's own [audit log](/guides/instrumentation-and-audit/) is kept either
 
 ## Metrics
 
-With [metrics](/guides/metrics/) on:
+With [metrics](/guides/metrics/) enabled, an administrator can check policy
+status on each node.
 
-| Metric | |
+```sql
+SELECT name, value FROM hardcharger_metrics()
+WHERE name IN ('hardcharger_ranger_policies_held',
+               'hardcharger_ranger_policy_age_seconds',
+               'hardcharger_ranger_policy_version')
+ORDER BY name;
+```
+
+| Metric | Meaning |
 | --- | --- |
 | `hardcharger_ranger_policies_held` | 1 when policies are held (from Admin or the cache) |
 | `hardcharger_ranger_policy_age_seconds` | seconds since Admin last answered |

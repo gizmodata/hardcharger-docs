@@ -185,13 +185,13 @@ that client's statements.
 
 ### Other ways to start a cluster
 
-- **Kubernetes:** the Helm chart in [`helm/hardcharger`](https://github.com/gizmodata/hardcharger/blob/v2.15.0/helm/hardcharger/README.md) runs
+- **Kubernetes:** the Helm chart in [`helm/hardcharger`](https://github.com/gizmodata/hardcharger/blob/v2.15.1/helm/hardcharger/README.md) runs
   a cluster as a StatefulSet, mints the certificates, and wires up the peers or the
-  PostgreSQL store: `helm install lake oci://ghcr.io/gizmodata/charts/hardcharger --version 2.15.0 --set cluster.nodes=3`
-  (each release publishes the chart under its own version). A v2.15.1 chart also
+  PostgreSQL store: `helm install lake oci://ghcr.io/gizmodata/charts/hardcharger --version 2.15.1 --set cluster.nodes=3`
+  (each release publishes the chart under its own version). The chart also
   supports a [shared DuckLake demo](/guides/docker-and-kubernetes/#try-a-shared-ducklake)
   with PostgreSQL and MinIO.
-- **Docker Compose:** [`docker/cluster/compose.yml`](https://github.com/gizmodata/hardcharger/blob/v2.15.0/docker/cluster/compose.yml) runs
+- **Docker Compose:** [`docker/cluster/compose.yml`](https://github.com/gizmodata/hardcharger/blob/v2.15.1/docker/cluster/compose.yml) runs
   three nodes of the release image on one machine.
 - **A lab on one machine:** `hardcharger cluster init --dir ./lab` writes a three-node
   configuration (certificates, one YAML per node, a shared `init.sql`), and
@@ -199,7 +199,7 @@ that client's statements.
 - **The desktop app:** **Settings → Join a cluster** joins its server to an existing
   cluster ([desktop guide](/guides/desktop-app/#join-the-desktops-local-server-to-a-cluster)).
 
-The README's [Clusters section](https://github.com/gizmodata/hardcharger/blob/v2.15.0/README.md#-clusters) is the full reference for every
+The README's [Clusters section](https://github.com/gizmodata/hardcharger/blob/v2.15.1/README.md#-clusters) is the full reference for every
 option, including roles (`cluster_role`), certificate revocation (`cluster_crl_file`) and
 reading a scan's shares straight from the nodes (`cluster_client_url`).
 
@@ -212,11 +212,16 @@ and decides operator by operator where each part runs:
   groups when there are too few files or they are too uneven (one big Parquet file, for
   example). Two DuckLake tables joined on a key their files are clustered on are split by
   ranges of that key, so matching ranges join on the same node.
+  On large whole-file scans, workers can use ranges of filenames when those
+  ranges keep the work balanced. Paths compare byte for byte under any collation.
 - **Small sides of a join** are read whole by every node, or sent to every node.
 - **Aggregates** are computed as partial states on the nodes and finished once.
 - **Large joins and aggregates** are repartitioned between the nodes by a hash of their
   keys, so every row of a key meets on one node. Window functions with `PARTITION BY` run
   the same way.
+- **`EXCEPT`** can compare two `SELECT DISTINCT` inputs on the workers when both
+  sides hash all output columns alike and use direct exchange. A set operation
+  (`EXCEPT`, `INTERSECT` or `UNION`) with collated text on either side stays on one node.
 - **Runtime filters:** before the rows of one side of a join leave their node, a Bloom
   filter of the other side's keys drops the rows that cannot match.
 - **The rest** (the final sort, what must see every row at once) runs on the node that
@@ -274,6 +279,7 @@ statement. It returns `item` and `value` rows. The ones to read first:
 | `race` | Whether a race runs, or why not. |
 | `estimates` | `provisional` while key columns are still being sketched in the background: a later run may be planned differently. |
 | `nodes`, `files`, `source` | The nodes taking part and what is shared out over them. |
+| `worker_capacity` | Planned worker slots and recovery slots per node. Unrestricted administrators also see each node's shared DuckDB thread count. |
 | `written_by` | For a write: whether the nodes write the rows or the coordinating node does. |
 | `fragment_sql`, `merge_sql`, `stage_N_sql` | The SQL every part runs. |
 
@@ -287,6 +293,16 @@ placement         stage 0: partial AGGREGATE, on every node -> gather, about 12 
                   estimate: group by lineitem.l_returnflag (3, exact), lineitem.l_linestatus (2, exact): about 6 groups of 120114 rows (the optimizer said 120113)
 nodes             node-1, node-2
 ```
+
+For each split scan, `placement` shows distinct files per node or the nonempty
+row groups that overlap its row range. A row group spanning a boundary counts
+on both nodes. Filters can reduce how much the workers actually read.
+
+For example, `"base_slots":1,"replacement_slots":2,"engine_threads":8` in
+`worker_capacity` means one planned worker statement, two slots for recovery
+and a shared pool of eight DuckDB threads. Each statement can use several
+threads. The plan shows the full request. Check [live capacity](#checking-worker-capacity)
+to see how many sessions currently hold slots.
 
 The same statement in `auto` stays on one node and says why:
 
@@ -409,24 +425,78 @@ Iceberg table runs on the coordinating node).
 - **Runtime settings on every node:** `SET GLOBAL <setting> = <value> ON CLUSTER` and
   `RESET GLOBAL <setting> ON CLUSTER`.
 
+### Waiting for workers
+
+After [local admission](/guides/statement-control/#the-statement-queue), the
+coordinator reserves worker capacity in node-name order. If the statement
+has a local slot, it holds that slot while it waits. Workers with reservations
+skip the local queue. Even administrators who bypass the local queue can wait
+for workers.
+
+SQL Monitor and the interactive client show which node is blocking the statement.
+When `distribution.state` is `queued`, inspect `distribution.admission`. The
+resource can be worker slots (`slots`), working memory (`memory`), an earlier
+request (`fifo`) or unspecified capacity (`capacity`). The `ahead` count excludes
+running work. If the cluster side of a race is waiting while the local side
+runs, the user's statement still shows as executing.
+
+The default wait budget is 300 seconds across nodes and retries. To allow
+one minute for the current session, set the limit in seconds.
+
+```sql test profile=local-cluster
+SET hardcharger.distribution_admission_timeout = 60;
+```
+
+Use `RESET hardcharger.distribution_admission_timeout` to remove the session
+override or set `0` for unlimited worker waits. An earlier query deadline or cancellation
+can still end the statement. A timeout releases partial reservations and
+identifies the blocking node. The local queue has its own `max_queue_wait`.
+
+### Checking worker capacity
+
+An unrestricted administrator can check each node's current limits.
+
+```sql test profile=local-cluster
+SELECT node_name, threads, memory_limit_bytes, running_fragments, fragment_slots
+FROM hardcharger_cluster_members() WHERE alive ORDER BY node_name;
+```
+
+`threads` is the size of the node's shared DuckDB pool. `running_fragments`
+counts worker sessions holding a slot, including results still being read.
+Unused reservations do not appear in that count, so subtracting it from
+`fragment_slots` can overstate free capacity. Peer details refresh on heartbeat.
+
 ### How many parts can one statement run?
 
 Each statement can reserve up to **64 concurrent stage parts per node**, including
 spares for recovery. A part can be a scan or an exchange reader. This limit leaves
 internal cluster threads available for work that other parts need to finish.
 
-The coordinator first tries to reserve enough spares to replace every peer's share.
-Under pressure, an eligible read with retries left can reserve fewer. A final merge
-of partial aggregates can release all spares. A streaming gather usually keeps one
-spare per concurrent reader. If covering every peer would exceed 64 parts, the
-gather can request one spare per reader when that fits, or run without spares.
-Plans requiring more than 64 parts on any node even without spares cannot distribute.
-The server never restarts the whole statement once it starts returning rows.
+The coordinator first requests enough spares to replace every peer's share.
+Under pressure, a read at the front of the queue can take fewer spares if
+all worker stages gather replaceable shares and no worker is already missing.
+
+- A final merge of partial aggregates can give up all spares while statement
+  retries remain. On the last attempt, including with `hardcharger.stage_retries = 0`,
+  it keeps one spare per concurrent gather reader.
+- Eligible scans and top-N queries keep one spare per reader on every attempt.
+  For one local worker and 31 peers, this reduces the request from 32 slots to two.
+- If full recovery would exceed 64 parts on a node, the gather can request
+  one spare per reader when it fits, or run without spares even on its last
+  attempt. A plan requiring more than 64 parts without spares cannot distribute.
+
+A spare lets the coordinator rerun a lost share locally before it passes
+any rows from that share to its consumer. This does not use a statement retry.
+The server never restarts the whole statement once it begins returning rows.
+If recovery fails and no safe retry remains, the client receives an error.
+Writes and exchanges retain their original reservations. The memory limit
+still applies, and a large statement may need to run alone.
 
 ## Performance
 
-Queries derived from TPC-H at scale factor 1000, with the data in a DuckLake on Amazon S3,
-the 22 queries run one after another:
+The [Hardcharger 2.15.0 benchmark](https://gizmodata.com/blog/hardcharger-distributed-sql)
+ran 22 queries derived from TPC-H at scale factor 1000, one after another,
+with the data in a DuckLake on Amazon S3.
 
 | Configuration | Total for the 22 queries |
 | --- | ---: |
@@ -434,9 +504,7 @@ the 22 queries run one after another:
 | Hardcharger, 1 × AWS m8gd.8xlarge | 675.8 s |
 | DuckDB, 1 × AWS r9gd.16xlarge (64 vCPU) | 118.1 s |
 
-Eight nodes were about 6.4 times as fast as one node of the same size. On the cluster,
-TPC-H, TPC-DS and ClickBench return correct results at scale factor 1000, verified against
-DuckDB's answers.
+In that run, eight nodes were about 6.4 times as fast as one node of the same size.
 
 Derived from the TPC-H benchmark; not an official TPC-H result and not comparable to
 published TPC-H results, as these results do not comply with the TPC-H specification.
@@ -469,6 +537,7 @@ variables. They take effect at startup.
 | `cluster_exchange_object_retention_hours` | `24` | Exchange objects older than this are swept. |
 | `cluster_exchange_bloom_max_bytes` | `67108864` | The largest runtime filter (8 KiB to 64 MiB). |
 | `cluster_distribution` | `auto` | The server's default mode: `auto`, `off` or `force`. |
+| `cluster_distribution_admission_timeout` | `300` | Seconds to wait for workers across nodes and retries. Zero allows an unlimited wait. |
 | `cluster_heartbeat_seconds` | `2` | How often a node records itself and reads the others. |
 | `cluster_node_timeout_seconds` | `30` | How long a node may not answer before the others give it up. |
 | `cluster_stream_idle_seconds` | `60` | How long a node keeps a result stream that its reader has stopped taking. |
@@ -485,6 +554,7 @@ variables. They take effect at startup.
 | Setting | Default | Scope | What it is |
 | --- | --- | --- | --- |
 | `hardcharger.distribution` | `cluster_distribution` | session or global | `auto`, `off` or `force`. |
+| `hardcharger.distribution_admission_timeout` | `cluster_distribution_admission_timeout` | session or global | [Worker wait budget](#waiting-for-workers) in seconds. |
 | `hardcharger.race_delay_ms` | `1000` | session | When the cluster joins a race (`0`: at once, `-1`: no race). |
 | `hardcharger.race_min_rows` | `1000000` | session | Below this estimate after filtering, run locally if the upper bound did not apply. |
 | `hardcharger.race_max_rows` | `1000000000` | session | Above this estimate before filtering, skip the race and [compare costs](#racing-one-node-against-the-cluster). Zero disables the bound. |

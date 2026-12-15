@@ -198,6 +198,12 @@ distributed statement's details list its fragments: each node, the fragment's st
 The record comes from the `distribution` column of `hardcharger_live_queries()` and of the
 history's `execution_details`.
 
+When the coordinator [waits for workers](/guides/distributed/#waiting-for-workers),
+SQL Monitor shows **Queued** and the blocking node. The wait counts as
+execution time. The local queue duration stops growing once execution starts.
+During a race, the statement shows as executing while the local side runs,
+even if the cluster side is waiting. The monitor identifies the winning side.
+
 In that record, each stage has an entry in `stages` (`stage`, `what`, `state`, `nodes`,
 `started_at`, `finished_at`) and each fragment names its `stage`. A statement the plan-based
 planner distributed also has `"planner": "plan"`, and its stages carry `kind` (`gather`,

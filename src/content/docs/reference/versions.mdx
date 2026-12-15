@@ -7,15 +7,15 @@ import { version } from '../../../data/server-version.json';
 
 These docs describe **version {version}** of Hardcharger. Every example
 runs against a server of that version in CI. Hardcharger {version} runs on
-[Hardcharger Engine v2.0.4](https://github.com/gizmodata/hardcharger-engine), GizmoData's
+[Hardcharger Engine v2.0.5](https://github.com/gizmodata/hardcharger-engine/releases/tag/v2.0.5), GizmoData's
 performance-tuned fork of [DuckDB 2.0.1](https://duckdb.org) (`duckdb_version` in
 `hardcharger_server_info()` says `v2.0.1`). The engine's notes list
-[what the fork changes and what was measured](https://github.com/gizmodata/hardcharger-engine/blob/v2.0.4/docs/optimizations.md).
+[what the fork changes and what was measured](https://github.com/gizmodata/hardcharger-engine/blob/v2.0.5/docs/optimizations.md).
 
 ## How versions work
 
-- Hardcharger follows [semantic versioning](https://semver.org): a major version may change
-  options or behavior, a minor version adds to them, and a patch version only fixes things.
+- Hardcharger follows [semantic versioning](https://semver.org). Check the
+  [release notes](/reference/release-notes/) for changed defaults before upgrading.
 - A release candidate (`2.0.0-rc.1`) comes before its release. It is a pre-release: its image
   is tagged with its version (`:2.0.0-rc.1`), never `:latest`.
 - The server, the `hardcharger` CLI, the desktop app, the `hardcharger` Python server package,

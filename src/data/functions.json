@@ -785,7 +785,7 @@
     "name": "hardcharger_exchange_scan",
     "type": "table",
     "return_type": null,
-    "signatures": "(VARCHAR, BIGINT) / (VARCHAR, BIGINT, BIGINT)"
+    "signatures": "(VARCHAR, BIGINT) / (VARCHAR, BIGINT, BIGINT) / (VARCHAR, BIGINT, BIGINT, BIGINT[])"
   },
   {
     "name": "hardcharger_exchange_stage_spec",

@@ -34,6 +34,8 @@ health_port: 31338
 log_level: info
 print_queries: true
 memory_limit: 4GB
+duckdb:
+  threads: 4
 session_idle_timeout: 1800
 init_sql_commands_file: init.sql
 cors_origins:            # lists are YAML sequences, or one comma-separated string
@@ -47,7 +49,6 @@ control to [create users, roles and grants](/guides/access-control/#users-and-ro
 (**v2.4.0+**):
 
 ```sql test file=init.sql
-SET threads = 4;
 CREATE TABLE IF NOT EXISTS trips AS
   SELECT * FROM (VALUES (1, 'Boston', 12.5), (2, 'Denver', 30.0)) t(id, city, miles);
 ```
@@ -75,6 +76,40 @@ trips
 ```
 
 At startup, the server also logs where each option it was given came from.
+
+## DuckDB startup settings
+
+Set built-in DuckDB options in the `duckdb` mapping before init SQL runs.
+The YAML above gives DuckDB four threads. The equivalent flag is
+`--duckdb threads=4`, and the environment variable is `HARDCHARGER_DUCKDB_THREADS=4`.
+Repeat `--duckdb` for other settings. For each setting the last flag wins
+over the environment and YAML, including aliases such as `worker_threads`.
+
+Use either `memory_limit` at the top level or `duckdb.memory_limit` in the
+mapping. Supplying both stops startup. Unknown settings, invalid values and
+attempts to change protected options also stop startup. Keep credentials
+and HTTP proxy settings out of this mapping. Configure extension settings
+in init SQL after loading the extension.
+
+An unrestricted administrator can compare the effective startup value
+after init SQL with the live setting. A later `SET` changes only the live value.
+
+```console test server=none
+$ HARDCHARGER_PASSWORD='change-me' hardcharger --host localhost --tls=false --username hardcharger --csv --command \
+    "SELECT value AS startup_threads, current_setting('threads') AS live_threads FROM hardcharger_settings() WHERE name = 'hardcharger.duckdb.threads'"
+startup_threads,live_threads
+4,4
+```
+
+With `--local-cluster`, the thread count and memory limit cover the whole
+machine. Each node gets an equal share rounded down, with at least one
+thread per node. Each uses a separate directory under a configured
+`duckdb.temp_directory`. An empty path disables DuckDB spilling.
+
+On separate machines, configure each node at startup. At runtime,
+`SET GLOBAL threads = 8` changes only the connected node. An administrator
+can use `SET GLOBAL threads = 8 ON CLUSTER` to give each current member
+eight threads. See [Checking worker capacity](/guides/distributed/#checking-worker-capacity).
 
 ## Override one value
 

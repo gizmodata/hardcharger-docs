@@ -185,13 +185,13 @@ that client's statements.
 
 ### Other ways to start a cluster
 
-- **Kubernetes:** the Helm chart in [`helm/hardcharger`](https://github.com/gizmodata/hardcharger/blob/v2.15.1/helm/hardcharger/README.md) runs
+- **Kubernetes:** the Helm chart in [`helm/hardcharger`](https://github.com/gizmodata/hardcharger/blob/v2.15.2/helm/hardcharger/README.md) runs
   a cluster as a StatefulSet, mints the certificates, and wires up the peers or the
-  PostgreSQL store: `helm install lake oci://ghcr.io/gizmodata/charts/hardcharger --version 2.15.1 --set cluster.nodes=3`
+  PostgreSQL store: `helm install lake oci://ghcr.io/gizmodata/charts/hardcharger --version 2.15.2 --set cluster.nodes=3`
   (each release publishes the chart under its own version). The chart also
   supports a [shared DuckLake demo](/guides/docker-and-kubernetes/#try-a-shared-ducklake)
   with PostgreSQL and MinIO.
-- **Docker Compose:** [`docker/cluster/compose.yml`](https://github.com/gizmodata/hardcharger/blob/v2.15.1/docker/cluster/compose.yml) runs
+- **Docker Compose:** [`docker/cluster/compose.yml`](https://github.com/gizmodata/hardcharger/blob/v2.15.2/docker/cluster/compose.yml) runs
   three nodes of the release image on one machine.
 - **A lab on one machine:** `hardcharger cluster init --dir ./lab` writes a three-node
   configuration (certificates, one YAML per node, a shared `init.sql`), and
@@ -199,7 +199,7 @@ that client's statements.
 - **The desktop app:** **Settings → Join a cluster** joins its server to an existing
   cluster ([desktop guide](/guides/desktop-app/#join-the-desktops-local-server-to-a-cluster)).
 
-The README's [Clusters section](https://github.com/gizmodata/hardcharger/blob/v2.15.1/README.md#-clusters) is the full reference for every
+The README's [Clusters section](https://github.com/gizmodata/hardcharger/blob/v2.15.2/README.md#-clusters) is the full reference for every
 option, including roles (`cluster_role`), certificate revocation (`cluster_crl_file`) and
 reading a scan's shares straight from the nodes (`cluster_client_url`).
 

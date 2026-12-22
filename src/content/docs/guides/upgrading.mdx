@@ -24,10 +24,10 @@ on patch releases.
 
 3. **Upgrade.**
 
-   - Run `curl -fsSL https://install.hardcharger.gizmodata.com | HARDCHARGER_VERSION=2.15.1 sh`
-     to install version 2.15.1 alongside the others and switch to it. Restart the server.
-   - For Docker or Kubernetes, pin the image tag to `:2.15.1` so a restart keeps the same version.
-   - For Python, `pip install hardcharger==2.15.1` pins the package and server to 2.15.1.
+   - Run `curl -fsSL https://install.hardcharger.gizmodata.com | HARDCHARGER_VERSION=2.15.2 sh`
+     to install version 2.15.2 alongside the others and switch to it. Restart the server.
+   - For Docker or Kubernetes, pin the image tag to `:2.15.2` so a restart keeps the same version.
+   - For Python, `pip install hardcharger==2.15.2` pins the package and server to 2.15.2.
 
 4. **Restart gracefully.** On `SIGTERM` the server stops taking new work and lets running
    statements finish ([graceful shutdown](/guides/statement-control/#graceful-shutdown)). With
@@ -38,6 +38,21 @@ on patch releases.
    your metrics.
 
 </Steps>
+
+## Upgrading to 2.15.2
+
+- **Access control and open transactions.** A statement in a transaction that began before a
+  table, view or schema was dropped, replaced or renamed may be refused with a message that
+  says so. Run it again in a new transaction. See
+  [renaming, dropping and recreating objects](/guides/access-control/#renaming-dropping-and-recreating-objects-v2110).
+- **DuckLake time travel.** After a DuckLake table is dropped, renamed or replaced, only an
+  administrator reads the [older versions of its name](/guides/access-control/#older-versions-of-a-ducklake-table-v2152).
+  Tables that were never replaced are read at any version as before.
+- **Names left blocked by 2.15.** On a server alone on its PostgreSQL access-control store, a
+  name left blocked when a user other than its owner dropped the object is free once an
+  administrator makes the object again. The new object has none of the old owner, grants, row
+  policies or masks. A name recorded before 2.15 still needs an administrator's `RELEASE NAME`
+  or `DROP ... IF EXISTS`.
 
 ## Upgrading to 2.15.1
 

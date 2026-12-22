@@ -7,6 +7,20 @@ the `hardcharger` Python package does. (2.1.1 below predates that rule: it fixed
 
 ## [Unreleased]
 
+## [2.15.2] - 2026-12-22
+
+### Added
+
+- Access control: who reads the [older versions of a DuckLake table](https://docs.hardcharger.gizmodata.com/guides/access-control/#older-versions-of-a-ducklake-table-v2152)
+  after it is dropped, renamed or replaced, with a tested example, and when a statement
+  in an open transaction has to be run again.
+- Upgrading: what an existing deployment may notice in 2.15.2.
+
+### Changed
+
+- Regenerate the release notes and version for Hardcharger 2.15.2. The install, Docker,
+  Helm and cluster examples use 2.15.2. The protocol reference remains on Chargewire 2.7.1.
+
 ## [2.15.1] - 2026-12-15
 
 ### Added

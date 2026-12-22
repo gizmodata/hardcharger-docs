@@ -9,7 +9,7 @@ import { Aside } from '@astrojs/starlight/components';
 
 `ghcr.io/gizmodata/hardcharger` (also `docker.io/gizmodata/hardcharger`) is built for
 `linux/amd64` and `linux/arm64`. Each stable release has a version tag such as
-`2.15.1`. The `latest` tag follows the newest stable release.
+`2.15.2`. The `latest` tag follows the newest stable release.
 
 | | |
 |---|---|
@@ -95,7 +95,7 @@ spec:
         fsGroup: 999
       containers:
         - name: hardcharger
-          image: ghcr.io/gizmodata/hardcharger:2.15.1
+          image: ghcr.io/gizmodata/hardcharger:2.15.2
           args: ["--database", "/var/lib/hardcharger/data/analytics.duckdb", "--enable-metrics"]
           env:
             - name: HARDCHARGER_ADMIN_PASSWORD
@@ -155,10 +155,10 @@ evict a busy server mid-query.
 The Hardcharger chart uses a StatefulSet and headless Service for node membership. Install a three-node cluster with the release chart:
 
 ```bash
-helm install lake oci://ghcr.io/gizmodata/charts/hardcharger --version 2.15.1 --set cluster.nodes=3
+helm install lake oci://ghcr.io/gizmodata/charts/hardcharger --version 2.15.2 --set cluster.nodes=3
 ```
 
-Configure shared storage for the data each node queries. The [chart README](https://github.com/gizmodata/hardcharger/blob/v2.15.1/helm/hardcharger/README.md) documents credentials, persistent volumes, network access and upgrades. The [distributed query guide](/guides/distributed/) covers membership checks and explains how to read a distributed plan.
+Configure shared storage for the data each node queries. The [chart README](https://github.com/gizmodata/hardcharger/blob/v2.15.2/helm/hardcharger/README.md) documents credentials, persistent volumes, network access and upgrades. The [distributed query guide](/guides/distributed/) covers membership checks and explains how to read a distributed plan.
 
 With multiple nodes, the client Service routes every connection to pod 0.
 This keeps the session on its original process when the client IP changes.
@@ -205,7 +205,7 @@ can replace passwords and lock the pods out of existing storage.
 
 ```bash
 kubectl config current-context
-helm install lake oci://ghcr.io/gizmodata/charts/hardcharger --version 2.15.1 \
+helm install lake oci://ghcr.io/gizmodata/charts/hardcharger --version 2.15.2 \
   --namespace hc-demo --create-namespace \
   --set quickstart.enabled=true --wait --timeout 6m
 helm test lake --namespace hc-demo

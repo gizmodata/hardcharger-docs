@@ -392,6 +392,12 @@ fails. `CREATE ... IF NOT EXISTS` against an existing object retains its owner a
 If a cleanup write fails after a drop, the server logs the failure; reusing that name still
 requires successful cleanup first.
 
+From **v2.15.2**, a statement in a transaction that began before a table, view or schema was
+dropped, replaced or renamed may be refused, as may one that runs while such a change is not
+committed yet. Run it again in a new transaction, once the other one has ended. An
+administrator is never refused, and neither is a user whose grants stay the same when an
+owner replaces its own table.
+
 ```sql test profile=rbac
 DROP TABLE lifecycle.renamed_report;
 CREATE TABLE lifecycle.renamed_report AS SELECT 99 AS answer;
@@ -874,6 +880,54 @@ maintenance, compaction and DuckLake checkpoints with write access. A `readonly`
 run maintenance even with a write rule. `ducklake_add_data_files`, `ducklake_scan` and
 `ducklake_commit` remain administrator-only for these tokens. Roles and grants are recommended
 for new deployments.
+
+### Older versions of a DuckLake table (v2.15.2+)
+
+Anyone who may read a DuckLake table may read its older versions with `AT (VERSION => ...)` or
+`AT (TIMESTAMP => ...)`, as long as the name has been that one table in every version the
+catalog keeps. After a drop, a rename or `CREATE OR REPLACE TABLE`, only an administrator reads
+the name's older versions. If the name is in use again, this lasts until
+[`ducklake_expire_snapshots()`](#ducklake-functions) has removed the versions of the earlier table.
+
+Here, `vic` reads the first version of `lake.sample`, created above:
+
+```console test profile=rbac
+$ HARDCHARGER_PASSWORD='vic-secret-example' hardcharger --host localhost --tls=false --username vic --csv \
+    --command "SELECT id FROM lake.sample AT (VERSION => 1)"
+id
+1
+```
+
+After the administrator replaces the table, `vic` reads the new one but not its older version:
+
+```sql test profile=rbac
+CREATE OR REPLACE TABLE lake.sample AS SELECT 2 AS id;
+```
+
+```console test profile=rbac
+$ HARDCHARGER_PASSWORD='vic-secret-example' hardcharger --host localhost --tls=false --username vic --csv \
+    --command "SELECT id FROM lake.sample"
+id
+2
+```
+
+```python test profile=rbac
+from adbc_driver_hardcharger import dbapi as hardcharger
+
+with hardcharger.connect(uri="hardcharger://localhost?tls=false", username="vic", password="vic-secret-example") as conn:
+    with conn.cursor() as cur:
+        try:
+            cur.execute(operation="SELECT id FROM lake.sample AT (VERSION => 1)")
+        except hardcharger.ProgrammingError as error:
+            assert "permission_denied" in str(error)
+            print("Only an administrator reads the replaced table.")
+        else:
+            raise AssertionError("The replaced table was readable.")
+```
+
+```text output
+Only an administrator reads the replaced table.
+```
 
 ### Checks before binding and cascading drops
 

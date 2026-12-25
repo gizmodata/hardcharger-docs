@@ -193,6 +193,11 @@ refuse instead and say the transaction was rolled back. They also refuse after `
 `RESET` or `PRAGMA`, which a new session doesn't carry. The ODBC driver never runs a statement
 again.
 
+When a statement's answer was lost as well, because the server restarted right after running it,
+nobody can tell whether it ran. The Python, Go and driver-manager ADBC drivers (2.7.3 and later) and
+the JDBC driver (2.7.0 and later) don't run it again then: it fails with SQLSTATE `08007`, and the
+error says that it may have run. Check what is stored before repeating it.
+
 An administrator's `KILL SESSION`, a password change or a dropped or disabled user ends a
 session. Its requests then get `401 session_ended` with a
 [`reason`](/reference/errors/#session_ended-reasons) (`killed`, `credentials_changed`,

@@ -7,6 +7,19 @@ the `hardcharger` Python package does. (2.1.1 below predates that rule: it fixed
 
 ## [Unreleased]
 
+## [2.15.2.post1] - 2026-12-24
+
+### Added
+
+- [Sessions that disappear](https://docs.hardcharger.gizmodata.com/concepts/chargewire/#sessions-that-disappear):
+  what the ADBC and JDBC drivers do when a statement's answer is lost together with its session.
+
+### Changed
+
+- Versions: the drivers table lists the current releases (chargewire-adbc 2.5.3, hardcharger-adbc
+  2.7.3, chargewire-jdbc 2.5.0, hardcharger-jdbc 2.7.0, `@gizmodata/chargewire` 2.5.0, hardcharger-mcp
+  2.8.0, adbc-replicate-hardcharger 2.7.0).
+
 ## [2.15.2] - 2026-12-22
 
 ### Added

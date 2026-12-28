@@ -155,6 +155,11 @@ scrollable or updatable result sets, and bulk ingest (use `executeBatch()`, or
 
 ## Errors
 
+A connection that fails says what is wrong and what to check. From 2.7.2 that covers a server that
+is down, a host name that isn't found, a server that doesn't answer in time, a `useEncryption` that
+doesn't match the server, another web server on the port, and a certificate or key file that can't
+be read. Java's own exception is in `getSuppressed()`.
+
 A server certificate the driver refuses fails with SQLSTATE `08001`. From 2.7.1 the message says
 whether the certificate is not trusted, expired, not valid yet or for another name, and names the
 property that helps (`tlsRootCerts` or `tlsServerName`); Java's own exception is in

@@ -7,6 +7,14 @@ the `hardcharger` Python package does. (2.1.1 below predates that rule: it fixed
 
 ## [Unreleased]
 
+## [2.15.2.post3] - 2026-12-28
+
+### Changed
+
+- [JDBC](https://docs.hardcharger.gizmodata.com/clients/jdbc/#errors): what the driver says when a
+  connection fails, from hardcharger-jdbc 2.7.2.
+- Versions: the drivers table lists chargewire-jdbc 2.5.2 and hardcharger-jdbc 2.7.2.
+
 ## [2.15.2.post2] - 2026-12-28
 
 ### Changed

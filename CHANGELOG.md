@@ -7,6 +7,14 @@ the `hardcharger` Python package does. (2.1.1 below predates that rule: it fixed
 
 ## [Unreleased]
 
+## [2.15.2.post2] - 2026-12-28
+
+### Changed
+
+- [JDBC](https://docs.hardcharger.gizmodata.com/clients/jdbc/#errors): what the driver says about a
+  server certificate it refuses, from hardcharger-jdbc 2.7.1, and the `tlsServerName` property.
+- Versions: the drivers table lists chargewire-jdbc 2.5.1 and hardcharger-jdbc 2.7.1.
+
 ## [2.15.2.post1] - 2026-12-24
 
 ### Added

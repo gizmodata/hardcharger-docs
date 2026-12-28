@@ -88,6 +88,7 @@ Boston 12.5
 | `useSystemTrustStore` | `true` | Trust the JDK's CAs (and the macOS keychain's or Windows' where the JDK reads them) |
 | `clientCertificate`, `clientKey` | | Mutual TLS: PEM certificate and unencrypted key (PKCS#8, PKCS#1 RSA or SEC1 EC) |
 | `disableCertificateVerification` | `false` | Accept any certificate. Development only. |
+| `tlsServerName` | the URL's host | The host name or IP address the server's certificate must be for, when you connect through a tunnel, a port forward or an address |
 | `connectTimeout` | `30000` | Milliseconds to connect |
 | `networkTimeout` | `0` | Milliseconds to wait for each response's headers; every request but discovery waits at least 30 s ([a cluster that resumes](#a-stopped-cluster-that-resumes)) |
 | `resumeTimeout` | `600` | Seconds to keep retrying while a stopped cluster resumes (`server_resuming`); `0` reports the first such answer at once |
@@ -154,6 +155,11 @@ scrollable or updatable result sets, and bulk ingest (use `executeBatch()`, or
 
 ## Errors
 
+A server certificate the driver refuses fails with SQLSTATE `08001`. From 2.7.1 the message says
+whether the certificate is not trusted, expired, not valid yet or for another name, and names the
+property that helps (`tlsRootCerts` or `tlsServerName`); Java's own exception is in
+`getSuppressed()`.
+
 Server errors become the `SQLException` subclass their SQLSTATE calls for, with the HTTP status as
 the vendor code. `com.gizmodata.chargewire.jdbc.ChargewireProblem.codeOf(e)` returns the server's stable
 code (`sql_error`, `statement_timeout`, ...).
@@ -188,7 +194,8 @@ try (Connection connection = DriverManager.getConnection("jdbc:hardcharger://loc
 4. **Database > New Database Connection**, choose **Hardcharger**, and enter the host, port, user
    and password.
 5. On **Driver properties**: `useEncryption` = `false` for a server without TLS, or
-   `tlsRootCerts` for a private CA.
+   `tlsRootCerts` for a private CA. If **Test Connection** says that the server's certificate is not
+   trusted, this is the property to set.
 6. **Test Connection**, then **Finish**.
 
 </Steps>
